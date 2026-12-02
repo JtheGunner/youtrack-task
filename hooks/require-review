@@ -62,8 +62,15 @@ stamp_script="$stamp_dir/review-stamp"
 # visible as an argument that cannot be resolved.
 Q='__Q__'
 masked=$(printf '%s' "$cmd" | sed -E "s/\"([^\"\\\\]|\\\\.)*\"/$Q/g; s/'[^']*'/$Q/g")
+# Redirections are not arguments: drop operator and target before splitting, or the
+# '&' / '|' of `2>&1` / `>|` would cut them in half. Digits are a file descriptor
+# only as a word of their own (`v2>log` pushes `v2`); `\>` is a literal character.
+redirect_op='(<<<|<<-|<<|<>|<&|<|>>|>\||>&|>)[[:space:]]*[^[:space:];&|()<>]*'
+unredirected=$(printf '%s' "$masked" | sed -E \
+  -e "s/(^|[[:space:];&|()])[0-9]+$redirect_op/\\1 /g" \
+  -e ':again' -e "s/(^|[^\\\\])&?$redirect_op/\\1 /" -e 't again')
 # shellcheck disable=SC2020 # intentional: tr maps single characters to newline
-segments=$(printf '%s' "$masked" | tr ';&|()\n' '\n\n\n\n\n\n')
+segments=$(printf '%s' "$unredirected" | tr ';&|()\n' '\n\n\n\n\n\n')
 
 deny() {
   {

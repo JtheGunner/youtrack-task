@@ -359,7 +359,9 @@ unless `review-stamp check --sha <the pushed commit or the PR's branch tip>` say
 `PASS` or `SKIPPED`. An issue branch is one whose name contains an issue ID. It
 also covers a plain `git push` and the user's own `/ship`. Passes untouched: other
 branches, deletions, pure `--tags` pushes, `review_before_pr = never`, and subagent
-calls (those belong to `hooks/guard-subagent`). Like that hook it is best effort.
+calls (those belong to `hooks/guard-subagent`). Unquoted shell redirections and
+their targets (`2>&1`, `>file`, `&>file`, `< file`) are removed before parsing, so
+they neither count as arguments nor hide a push. Like that hook it is best effort.
 It fails open on environment gaps (no `jq`, a directory that is not a git repo) but
 **denies** what it cannot follow: a push with a quoted, escaped, `$`- / brace- /
 wildcard- / tilde-expanded remote or refspec, a refspec source that does not

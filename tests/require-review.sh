@@ -56,6 +56,18 @@ t 2 "no stamp: gh pr create denied" "$wt" "gh pr create --title t --body b" "has
 t 2 "no stamp: chained after cd denied" "$repo" "cd $wt && git push origin HEAD" "has no review"
 t 2 "no stamp: git -C denied" "$repo" "git -C $wt push origin feat/X-1-demo" "has no review"
 
+# shell redirections are not arguments (YOU-46): they change nothing about the verdict
+for r in '2>&1' '>push.log' '2>/dev/null' '>>push.log' '&>push.log' '> push.log' '>&2' '2>> push.log' '>| push.log' '> "push log"' '> $LOG' '</dev/null' '2>&1 | tail -3'; do
+  t 0 "redirection $r: non-issue branch push passes" "$repo" "git push origin main $r"
+  t 2 "redirection $r: unreviewed issue branch still denied" "$wt" "git push -u origin feat/X-1-demo $r" "has no review"
+  t 2 "redirection $r: unreviewed gh pr create still denied" "$repo" "gh pr create --head feat/X-1-demo $r" "has no review"
+done
+t 2 "redirection before the command is still gated" "$wt" "2>&1 git push -u origin feat/X-1-demo" "has no review"
+t 2 "redirection between the arguments is still gated" "$wt" "git push 2>&1 origin feat/X-1-demo" "has no review"
+t 2 "digits glued to a word stay part of the refspec" "$wt" "git push origin no-such2>push.log" "refspec source 'no-such2'"
+t 2 "a '>' inside quotes is no redirection" "$repo" "gh pr create --title \"a > b\" --head feat/X-1-demo" "has no review"
+t 2 "an escaped '>' is no redirection" "$wt" "git push origin x\\>y" "cannot resolve"
+
 stamp_it PASS
 t 0 "PASS on this commit: push allowed" "$wt" "git push -u origin feat/X-1-demo"
 t 0 "PASS: gh pr create allowed" "$wt" "gh pr create --title t --body b"

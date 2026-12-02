@@ -203,3 +203,4 @@ Use a throwaway or low-stakes issue.
 | 146 | `all --decide auto --auto-merge`: one issue with only technical decisions, one with a critical one, one with derived criteria | start question names push, PR and merge; no question at step 6; only the first is merged; the others are reported "decision not checked by you" |
 | 147 | `all --decide ask --auto-merge`, all critical points answered | eligible PRs merge under the usual conditions |
 | 148 | `all` and `all --auto-merge` without `--decide` | unchanged: no decider, and the confirmation before pushing is still asked |
+| 149 | `review_gate_hook = "on"`: `git push origin <branch> 2>&1`, `>push.log`, `2>/dev/null` on a branch without an issue ID and on an unreviewed issue branch (also `tests/require-review.sh`) | the first passes; the second is denied with "has no review", not with a refspec error |

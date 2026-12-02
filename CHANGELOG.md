@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.22.1 — 2026-12-02
+
+- **Fix: the review-gate hook blocked a push because of a redirection.**
+  `hooks/require-review` read `2>&1`, `>file` and the like as refspecs, so
+  `git push origin <branch> 2>&1` was denied even for a branch without an issue ID.
+  Redirections are now removed before the command is parsed. This also closes a gap:
+  a push with a redirection in front (`2>&1 git push …`) was not checked at all.
+
 ## 0.22.0 — 2026-12-02
 
 - **`all --decide [ask|auto]`.** Issues with open questions, without acceptance
