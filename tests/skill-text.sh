@@ -307,5 +307,13 @@ for f in "$decide" "$skill/reference/writeback.md"; do
 done
 grep -qiE 'unanswered critical' "$decide" && ok "an unanswered critical point drops the issue" || bad "decide.md lacks the unanswered-critical rule"
 
+for f in "$skill/reference/review.md" "$root/agents/ticket-worker.md" "$root/agents/ticket-reviewer.md"; do
+  grep -qiE 'recorded (criteria|decisions)|decision comment' "$f" && ok "$(basename "$f") knows recorded decisions" || bad "$(basename "$f") ignores recorded decisions"
+done
+grep -qF 'Autonomous decisions' "$skill/reference/batch.md" && ok "PR body lists the decisions" || bad "batch.md lacks 'Autonomous decisions'"
+resume=$(sed -n '/^## Resume/,/^## Merge/p' "$decide")
+printf '%s' "$resume" | grep -qF 'API-key owner' && printf '%s' "$resume" | grep -qF '(Claude Code)' \
+  && ok "resume accepts only the owner's own, non-agent comments" || bad "decide.md Resume lacks the owner / agent-comment rule"
+
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"
