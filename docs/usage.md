@@ -164,7 +164,7 @@ cd ~/projects/admin-dashboard-vue && claude
 /youtrack-task testing                 # move the issue to Testing
 /youtrack-task done                    # move the issue to Done
 /youtrack-task worktree list|prune|take <ID>|remove <ID>   # manage worktrees
-/youtrack-task all [ID ...] [--auto-merge]   # many issues in parallel + independent review
+/youtrack-task all [ID ...] [--decide [ask|auto]] [--auto-merge]   # many issues in parallel + independent review
 ```
 
 - `comment`, `log`, `pr`, `link`, `testing` and `done` take the issue ID from your
@@ -175,7 +175,9 @@ cd ~/projects/admin-dashboard-vue && claude
 
 > [!IMPORTANT]
 > `pr` is the only command that pushes. The exception is `all`, whose main session
-> pushes the branches of reviewed issues after one confirmation.
+> pushes the branches of reviewed issues after one confirmation. With `all --decide
+> --auto-merge` that confirmation is the one at the start, see
+> [Batch](batch.md#-let-open-points-be-decided---decide).
 
 **What `pr` does and does not do**
 

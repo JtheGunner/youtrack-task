@@ -324,5 +324,11 @@ grep -qF 'decision not checked by you' "$decide" && ok "ineligible PRs carry the
 grep -qF 'review_before_pr = never' <(sed -n '/^## 0\. Preconditions/,/^## 1\./p' "$skill/reference/batch.md") \
   && ok "--decide is refused when the review is switched off by config" || bad "batch.md lets --decide run with review_before_pr = never"
 
+for f in "$root/SPEC.md" "$root/docs/batch.md"; do
+  grep -qF -- "$usage" "$f" && ok "--decide usage in $(basename "$f")" || bad "--decide usage missing in $(basename "$f")"
+done
+grep -qF -- 'all [ID ...] [--decide [ask|auto]] [--max N] [--dry-run] [--auto-merge]' "$readme" \
+  && ok "--decide usage in README.md" || bad "--decide usage missing in README.md"
+
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"

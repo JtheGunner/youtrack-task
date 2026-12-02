@@ -39,6 +39,7 @@ youtrack-task/
 │   ├── guard-subagent       # confines ticket-worker / ticket-reviewer (push, merge, read-only; worker file writes only inside its worktree)
 │   └── require-review       # opt-in (review_gate_hook): no push / gh pr create of an issue branch without a review stamp
 ├── agents/
+│   ├── ticket-decider.md    # `all --decide`: read-only, criteria + classified open points for one issue
 │   ├── ticket-worker.md     # `all`: implements one issue in its worktree, headless
 │   └── ticket-reviewer.md   # review gate: read-only, independent review of one branch
 ├── skills/
@@ -66,6 +67,7 @@ youtrack-task/
 │           ├── review.md         # the review gate: one procedure for primary flow, `pr` and `all` (stamp contract and hook internals: this file)
 │           ├── reviewer-allowlist.md # what the reviewer may run (built-in, `reviewer_commands`, `.youtrack-task/reviewer-commands` on the base branch) and the `BLOCKED` result
 │           ├── batch.md          # contract for `all`: triage, workers, scheduling the review gate, PRs, merge
+│           ├── decide.md             # `all --decide`: modes, decision classes, confirmation, record, late questions, resume, merge eligibility
 │           └── worktrees.md      # contract for the two scripts
 ├── .github/workflows/
 │   ├── ci.yml               # PR / main / release: tests, shellcheck, JSON + version consistency
@@ -224,7 +226,7 @@ Sub-commands (same skill, dispatched on first arg). All ship in v1.
 /youtrack-task testing [ISSUE-ID]                       # move state → Testing
 /youtrack-task done [ISSUE-ID]                          # move state → Done
 /youtrack-task worktree list|prune|take <ID>|remove <ID>  # manage this plugin's worktrees
-/youtrack-task all [ID ...] [--max N] [--no-review] [--dry-run] [--auto-merge]
+/youtrack-task all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]
                                                         # many issues in parallel + independent review
 ```
 
@@ -255,10 +257,21 @@ confirmation, none when nothing is *ready*) → serial setup (worktree + pickup 
 that sees only the issue and the diff) → report with overlap warnings → PRs after one confirmation listing
 them → merge **only** with `--auto-merge`.
 
+`--decide [ask|auto]` (contract: `reference/decide.md`) adds a read-only
+`ticket-decider` per issue that lacks criteria, has open questions or is of
+architectural size. Decisions are technical, critical or forbidden; `ask` puts the
+critical ones to the user in the start confirmation, `auto` takes the smallest
+reversible option; forbidden ones are never taken. They are recorded on the issue
+before the worker starts and are part of the review requirements. With
+`--auto-merge` the start confirmation also covers push, PR and merge, and only
+issues without an unchecked critical decision or derived criteria are merged.
+Refused with `--no-review`, `review_before_pr = never` or without subagent support.
+
 - Only the main session writes to YouTrack and merges (subagents cannot spawn
   subagents; one writer keeps the language and assignee rules in one place).
 - Workers commit locally and never push; the main session pushes a branch only
-  after a `PASS` and the single PR confirmation. Reviewers are confined to a
+  after a `PASS` and the single PR confirmation (`--decide --auto-merge`: the start
+  confirmation). Reviewers are confined to a
   read-only allowlist as a best-effort measure (test runners such as Gradle check
   tasks are allowed; the code they run is outside the guard) and are instructed
   not to read commit messages or PR text — `git log` / `git show` are denied, but

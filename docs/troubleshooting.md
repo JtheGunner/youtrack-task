@@ -63,6 +63,9 @@ Find your symptom, apply the fix. Back to the [README](../README.md).
 | `all` finds nothing although the repo's project has open tickets | Fixed in 0.16.1: without IDs, `all` now limits `batch_query` to this repo's project (before, other projects' tickets filled the first 20 results), reads every result page, and treats a project's initial state (e.g. `Submitted`) like `Open`. Update the plugin and restart Claude Code. A `batch_query` with its own `project:` clause is used as written. |
 | `all` says no issue is ready | Every candidate failed triage; the table names the reason per issue (tag in `batch_skip_tags`, no acceptance criteria, open questions, architectural size, unresolved dependency). Fix the issue, drop the tag, or run `/youtrack-task <ID>` interactively. |
 | A worker reports `BLOCKED` / `ESCALATE` | It hit ambiguity or architectural scope and stopped on purpose; its question is posted on the issue. Answer it and re-run `all <ID>` (the existing worktree is resumed), or take the issue interactively. |
+| `all --decide` is refused | It needs an independent review and a separate decider: drop `--no-review`, set `review_before_pr = always`, and use the plugin, not the skill-only package. |
+| A PR stays open as *decision not checked by you* | `--decide --auto-merge` only merges when no agent made a critical decision unchecked. Read *Autonomous decisions* in the PR, then merge it yourself. |
+| `all --decide` still skips an issue | It needs a decision nobody may take (servers, secrets, data), its goal is unclear, it does not fit one branch, or it has a `batch_skip_tags` tag. The table names the reason. |
 | `all` unavailable when installed as a skill only (e.g. the marketplace ZIP) | The `ticket-worker` / `ticket-reviewer` agents and the guard hook ship with the **plugin**. Without them `all` falls back to sequential work in the main session with a weaker, same-session review. |
 
 ## 🛡️ Hooks
