@@ -56,6 +56,7 @@ interpreter one-liners (`python3 -c`, `node -e`) or package installs:
   or anything else. Within an explicit `all` run the **main session** may push an
   issue's own branch (plain push, never another ref) and open PRs for the whole
   batch after **one** confirmation listing them; workers and reviewers never push.
+  With `--decide` **and** `--auto-merge` that one is the start confirmation (`reference/decide.md`).
   **Never force-push.** Never delete a remote branch; local deletion is only the
   safe `git branch -d` of a merged branch by `sweep-worktrees`.
 - **No unlisted confirmation questions.** The invocation authorizes the work it

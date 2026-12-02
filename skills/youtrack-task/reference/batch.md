@@ -39,8 +39,9 @@ reviewer per result, write-back to YouTrack, optional merging. Bound by the
   `hooks/guard-subagent` is not active, reviewer independence is not enforced:
   refuse `--auto-merge` as well.
 - **`DECIDE` not `off` is refused** — stop, show the usage and the reason — with
-  `--no-review` (derived criteria need an independent review) or without subagent
-  support (no separate decider, no independent review).
+  `--no-review` or `review_before_pr = never` (derived criteria need an
+  independent review), or without subagent support (no separate decider, no
+  independent review).
 
 ## 1. Triage (read-only)
 
@@ -197,9 +198,16 @@ move issue states here — `pr` moves to Testing.
 
 Only `PASS` issues are eligible (with `--no-review` there are none: say so and
 offer `/youtrack-task pr <ID>` per issue instead). Show the list (branch,
-commits, diffstat) and ask **one** confirmation covering all of them. This
-question is always asked (`confirm_pr` does not apply to `all`, see `SKILL.md`). Then, per
-issue, from the main session:
+commits, diffstat), then:
+
+| This run | Before pushing |
+| --- | --- |
+| `DECIDE` not `off` **and** `--auto-merge` | no question: the start confirmation already covered push, PR and merge |
+| every other combination | ask **one** confirmation covering all of them. This question is always asked (`confirm_pr` does not apply to `all`, see `SKILL.md`) |
+
+In the first row the start confirmation (step 1) must say in these words that it
+also covers **push, PR and merge** and that no diff is shown before pushing.
+Then, per issue, from the main session:
 
 0. `<BRANCH>` must not be `<BASE>`, the default branch or a protected name,
    else skip the issue. Run `gh pr list --head <BRANCH> --state all`: if any PR
@@ -212,11 +220,11 @@ issue, from the main session:
 2. `git -C <DIR> push -u origin <SHA_review>:refs/heads/<BRANCH>` (plain). If it
    is rejected, report and stop for that issue: never force, never
    rebase-and-retry;
-3. `gh pr create --base <BASE> --head <BRANCH> …` (an issue with recorded decisions
-   gets a body section `Autonomous decisions`: criteria with their source and every
-   decision with `user` / `agent`, in English) with the title and body rules
+3. `gh pr create --base <BASE> --head <BRANCH> …` with the title and body rules
    of the `pr` sub-command (steps 5–7: English title/body with the YouTrack
-   link, PR comment, → Testing). The `pr` checks about being on a non-default
+   link, PR comment, → Testing). An issue with recorded decisions also gets the
+   body section `Autonomous decisions`: criteria with their source and every
+   decision with `user` / `agent`, in English. The `pr` checks about being on a non-default
    branch and a clean tree are satisfied by the worktree; do not apply them to
    the main checkout.
 
@@ -233,6 +241,9 @@ Without the flag: never merge; tell the user the PRs are ready.
 
 With the flag the main session (never a worker or reviewer) may merge a PR only
 if **all** hold, checked fresh immediately before each merge:
+
+- with `DECIDE` not `off`: the issue is merge-eligible (`reference/decide.md`,
+  "Merge eligibility");
 
 - the PR was **created by this run** for an issue whose stamp is `PASS` /
   `INDEPENDENT=yes`, and its head commit equals the stamped `SHA`

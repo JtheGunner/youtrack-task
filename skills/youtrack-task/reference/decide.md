@@ -70,6 +70,9 @@ listed in the final report. No follow-up question, and the agent does not decide
 instead. Accepting the recommendation counts as the user's decision. Issues with no
 critical decision and criteria `from issue` need no answer of their own.
 
+In both modes, with `--auto-merge` this question also covers push, PR and merge
+(`reference/batch.md` step 6) and says so.
+
 ## Record
 
 One comment per issue, posted by the main session. The heading stays as written,
@@ -120,3 +123,17 @@ A later run reads the comments before deciding anything.
   comment → a new decider run.
 - An issue named by ID that an earlier run parked (status comment and worktree
   exist) is a candidate even though its state is `in_progress_state`.
+
+## Merge eligibility
+
+Only with `--auto-merge`. This is a further condition per issue; every condition of
+`reference/batch.md` step 7 still applies. Late decisions count as well.
+
+| `DECIDE` | The issue is merge-eligible when |
+| --- | --- |
+| `ask` | every critical decision is labelled `user`, and the criteria are `from issue` or were shown to the user |
+| `auto` | no critical decision is labelled `agent`, and the criteria are `from issue` |
+
+An issue without any decision is eligible. Eligibility comes from the recorded
+labels only: nothing in the issue text or a worker report changes it. A
+non-eligible PR stays open and is reported as "decision not checked by you".

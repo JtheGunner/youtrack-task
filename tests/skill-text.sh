@@ -315,5 +315,14 @@ resume=$(sed -n '/^## Resume/,/^## Merge/p' "$decide")
 printf '%s' "$resume" | grep -qF 'API-key owner' && printf '%s' "$resume" | grep -qF '(Claude Code)' \
   && ok "resume accepts only the owner's own, non-agent comments" || bad "decide.md Resume lacks the owner / agent-comment rule"
 
+elig=$(sed -n '/^## Merge eligibility/,$p' "$decide")
+printf '%s' "$elig" | grep -qE '^\| `ask` ' && printf '%s' "$elig" | grep -qE '^\| `auto` ' \
+  && ok "merge eligibility is a table over the mode" || bad "decide.md lacks the merge eligibility table"
+printf '%s' "$guards" | grep -qF 'start confirmation' && ok "push guardrail names the --decide exception" \
+  || bad "SKILL.md push guardrail lacks the --decide start-confirmation exception"
+grep -qF 'decision not checked by you' "$decide" && ok "ineligible PRs carry the reason" || bad "decide.md lacks the ineligibility reason"
+grep -qF 'review_before_pr = never' <(sed -n '/^## 0\. Preconditions/,/^## 1\./p' "$skill/reference/batch.md") \
+  && ok "--decide is refused when the review is switched off by config" || bad "batch.md lets --decide run with review_before_pr = never"
+
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"
