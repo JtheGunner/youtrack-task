@@ -77,7 +77,7 @@ interpreter one-liners (`python3 -c`, `node -e`) or package installs:
   uncommitted changes is left alone and reported, not removed.
 - The only YouTrack writes are: the pickup state change + comment, the plan
   comment, the completion comment (template in `reference/writeback.md`), in `all` the worker-plan,
-  question (`BLOCKED` / `ESCALATE`), status and per-issue completion comments
+  question (`BLOCKED` / `ESCALATE`), decision (`--decide`), status and per-issue completion comments
   written by the main session, and the explicit
   `new` (create + its Type / Priority / Assignee fields) / `comment` / `log` /
   `pr` / `link` / `testing` / `done` sub-commands.
@@ -394,8 +394,8 @@ a PR or move the issue here — tell the user the branch is ready and that
 
 ## all
 
-`/youtrack-task all [ID ...] [--max N] [--no-review] [--dry-run] [--auto-merge]`
-— read `reference/batch.md` before acting: triage, workers, the review loop, PRs
+`/youtrack-task all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]`
+— with `--decide` also read `reference/decide.md`; read `reference/batch.md` before acting: triage, workers, the review loop, PRs
 and merge are specified there, don't improvise. `confirm_pr` does not apply to
 `all`: its one batch confirmation is always asked. Only the main session writes
 to YouTrack, pushes and merges; workers commit locally. Issues tagged with one of

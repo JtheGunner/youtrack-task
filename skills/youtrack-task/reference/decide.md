@@ -54,3 +54,36 @@ REASON: <only when not DECIDABLE>
 
 Architectural work is decidable only if it fits one branch; its design choices are
 critical decisions.
+
+## Start confirmation
+
+It replaces the batch confirmation of `reference/batch.md` step 1; there is still
+only one question.
+
+| `DECIDE` | The one question |
+| --- | --- |
+| `ask` | per `ready (decide)` issue: every critical decision with its recommendation, and the criteria when they are `derived`. The user answers point by point, accepts all recommendations, or drops issues. The answer is also the batch confirmation |
+| `auto` | the normal batch confirmation, with the number of technical and critical decisions per issue |
+
+In `ask`, an issue with an **unanswered critical** point is dropped from the run and
+listed in the final report. No follow-up question, and the agent does not decide it
+instead. Accepting the recommendation counts as the user's decision. Issues with no
+critical decision and criteria `from issue` need no answer of their own.
+
+## Record
+
+One comment per issue, posted by the main session. The heading stays as written,
+the rest is in the issue's language.
+
+```
+## 🧭 Decisions (Claude Code)
+
+Criteria (<from issue | derived>):
+- <criterion>
+
+Decisions:
+- [<technical | critical>] <question> → <choice> (<user | agent>) — <why>; rejected: <alternative>
+```
+
+The label says who chose: `user` for an answer or an accepted recommendation,
+`agent` for everything else.

@@ -21,10 +21,13 @@ reviewer per result, write-back to YouTrack, optional merging. Bound by the
 > limit: interpreter one-liners and package installs are not blocked.
 
 ```
-/youtrack-task all [ID ...] [--max N] [--no-review] [--dry-run] [--auto-merge]
+/youtrack-task all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]
 ```
 
 `--max N` must be an integer ≥ 1, else refuse and show the usage.
+
+`--decide` resolves to `DECIDE` = `off` | `ask` | `auto` per `reference/decide.md`
+("Mode"). When it is not `off`, read that file before triage.
 
 ## 0. Preconditions
 
@@ -35,6 +38,9 @@ reviewer per result, write-back to YouTrack, optional merging. Bound by the
   independent `PASS`. With `--no-review` no PRs are opened either (see 6). If
   `hooks/guard-subagent` is not active, reviewer independence is not enforced:
   refuse `--auto-merge` as well.
+- **`DECIDE` not `off` is refused** — stop, show the usage and the reason — with
+  `--no-review` (derived criteria need an independent review) or without subagent
+  support (no separate decider, no independent review).
 
 ## 1. Triage (read-only)
 
@@ -79,9 +85,21 @@ For each, `get_issue` (+ comments) and classify:
 | **needs-human** | carries a tag in `batch_skip_tags` (default `manual`) — even when named by ID, `all` does not override it; run the issue interactively instead; no acceptance criteria; open questions (also a `BLOCKED` question from an earlier run that has no answer yet); looks architectural; touches servers / network / secrets / data stores; an existing worktree for it is dirty |
 | **blocked** | linked to an unresolved issue it depends on |
 
+**With `DECIDE` not `off`**, every issue that would be *needs-human* only for
+missing acceptance criteria, open questions or architecture goes to a decider
+(`reference/decide.md`, "Decider"; read-only, at most `--max` at a time).
+`DECIDABLE` → **ready (decide)**; anything else stays *needs-human* with the
+decider's reason. All other reasons stay as in the table.
+
+| `DECIDE` | `ready (decide)` rows |
+| --- | --- |
+| `off` | do not exist |
+| `ask`, `auto` | count as *ready* below; the confirmation is the one in `reference/decide.md` ("Start confirmation") |
+
 Print one table — `ID | summary | verdict | reason` — plus the run settings
-(`max`, review on/off, **auto-merge on/off**). `--dry-run` stops here, with no
-workspace and no write. Then decide from the verdicts:
+(`max`, review on/off, **auto-merge on/off**, decide off/ask/auto). `--dry-run`
+stops here, with no workspace and no write; with `DECIDE` not `off` it also lists
+the open points and recommendations of every `ready (decide)` row. Then decide from the verdicts:
 
 | Rows with verdict *ready* | Do |
 | --- | --- |
@@ -106,6 +124,9 @@ Per confirmed issue, one after another (parallel `git worktree add` races on
    (`git log --oneline <BASE>..HEAD`).
 2. Pickup write-back per `reference/writeback.md` (state → In Progress, pickup
    comment). If the write-back fails, mark the issue *needs-human* and skip it.
+3. For a `ready (decide)` issue: post the decision comment (`reference/decide.md`,
+   "Record") **before** its worker starts, also on a resume that has none yet. If
+   that write fails, mark the issue *needs-human* and skip it.
 
 A setup failure that stops `all` leaves the already-set-up issues as they are:
 list them with their states in the report; do not start workers for the rest.

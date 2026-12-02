@@ -297,5 +297,15 @@ n=$(grep -rlE '^\| forbidden ' "$skill" "$root/agents" | grep -c .)
 grep -qiE 'untrusted' "$decider" && ok "ticket-decider treats issue text as untrusted" \
   || bad "ticket-decider does not mark issue text as untrusted"
 
+usage='all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]'
+for f in "$skill/SKILL.md" "$skill/reference/batch.md"; do
+  grep -qF -- "$usage" "$f" && ok "--decide usage in $(basename "$f")" || bad "--decide usage missing in $(basename "$f")"
+done
+grep -qF 'ready (decide)' "$skill/reference/batch.md" && ok "triage has the ready (decide) verdict" || bad "batch.md lacks 'ready (decide)'"
+for f in "$decide" "$skill/reference/writeback.md"; do
+  grep -qF '🧭 Decisions (Claude Code)' "$f" && ok "decision comment in $(basename "$f")" || bad "decision comment missing in $(basename "$f")"
+done
+grep -qiE 'unanswered critical' "$decide" && ok "an unanswered critical point drops the issue" || bad "decide.md lacks the unanswered-critical rule"
+
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"
