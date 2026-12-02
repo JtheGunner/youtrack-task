@@ -62,8 +62,21 @@ stamp_script="$stamp_dir/review-stamp"
 # visible as an argument that cannot be resolved.
 Q='__Q__'
 masked=$(printf '%s' "$cmd" | sed -E "s/\"([^\"\\\\]|\\\\.)*\"/$Q/g; s/'[^']*'/$Q/g")
+# Redirections are not arguments: drop operator and target before splitting, or the
+# '&' / '|' of `2>&1` / `>|` would cut them in half. Digits are a file descriptor
+# only as a word of their own (`v2>log` pushes `v2`); `\>` is a literal character.
+# '&' belongs to the operator only in `&>` / `&>>`; in `&<` it separates commands.
+# A target that runs into '(' (`$(…)`, `>(…)`) is left alone: removing a part of it
+# would cut the following arguments off the push, so such a command stays denied.
+# The same goes for a target with a backslash (`>x\ y` is one file name).
+redirect_op='(<<<|<<-|<<|<>|<&|<|>>|>\||>&|>)'
+redirect_target='[[:space:]]*[^[:space:]\\;&|()<>]+([[:space:];&|)<>]|$)'
+unredirected=$(printf '%s' "$masked" | sed -E \
+  -e ':fd' -e "s/(^|[[:space:];&|()])[0-9]+$redirect_op$redirect_target/\\1 \\3/" -e 't fd' \
+  -e ':both' -e "s/(^|[^\\\\])&>>?$redirect_target/\\1 \\2/" -e 't both' \
+  -e ':any' -e "s/(^|[^\\\\])$redirect_op$redirect_target/\\1 \\3/" -e 't any')
 # shellcheck disable=SC2020 # intentional: tr maps single characters to newline
-segments=$(printf '%s' "$masked" | tr ';&|()\n' '\n\n\n\n\n\n')
+segments=$(printf '%s' "$unredirected" | tr ';&|()\n' '\n\n\n\n\n\n')
 
 deny() {
   {

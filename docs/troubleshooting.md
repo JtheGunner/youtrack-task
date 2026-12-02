@@ -47,6 +47,7 @@ Find your symptom, apply the fix. Back to the [README](../README.md).
 |---------|-----|
 | Asked every time "push and open a PR?" by `pr` | Set `confirm_pr = false` in the config, or pass `--no-confirm-pr` for one run. `--confirm-pr` asks again when the config says `false`. The review gate and the other `pr` checks are not affected. |
 | `pr` refuses with `FAILED` / asks for a review | The review gate is mandatory before a push: the stamped `PASS` must match the current HEAD, so any commit after the review (or uncommitted changes) makes it `STALE` and `pr` reviews again. Open findings (`FAILED`) must be fixed first. To push without a review on purpose use `--no-review`; the PR is then labelled *Review: skipped*. |
+| The review gate says `cannot resolve the refspec source '2>'` (or `'>file'`) | Fixed in 0.22.1: shell redirections were read as refspecs. Update the plugin and restart Claude Code. |
 | A push or `gh pr create` is blocked with "Blocked by the youtrack-task review gate" | `review_gate_hook = "on"` is set and the exact commit has no review stamp. Run `/youtrack-task pr` (it reviews, then pushes), or waive on purpose with `/youtrack-task pr --no-review`, or set `review_gate_hook = "off"`. |
 
 ## 🌲 Worktrees
