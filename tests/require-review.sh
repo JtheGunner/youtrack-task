@@ -70,6 +70,7 @@ t 2 "background '&' before '<<<' still separates the push" "$wt" "true &<<<x git
 t 2 "command substitution as target stays denied" "$repo" "git push > \$(mktemp) origin feat/X-1-demo" "cannot resolve"
 t 2 "target ending in a command substitution stays denied" "$repo" "git push >log-\$(date) origin feat/X-1-demo" "cannot resolve"
 t 2 "process substitution as target stays denied" "$repo" "git push 2> >(tee push.log) origin feat/X-1-demo" "cannot resolve"
+t 2 "target with an escaped space stays denied" "$wt" "git push origin >x\\ main" "cannot resolve"
 t 0 "two descriptor redirections in a row pass" "$repo" "git push origin main 1>out.log 2>err.log"
 t 2 "redirection before the command is still gated" "$wt" "2>&1 git push -u origin feat/X-1-demo" "has no review"
 t 2 "redirection between the arguments is still gated" "$wt" "git push 2>&1 origin feat/X-1-demo" "has no review"
