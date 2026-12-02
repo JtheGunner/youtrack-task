@@ -21,10 +21,13 @@ reviewer per result, write-back to YouTrack, optional merging. Bound by the
 > limit: interpreter one-liners and package installs are not blocked.
 
 ```
-/youtrack-task all [ID ...] [--max N] [--no-review] [--dry-run] [--auto-merge]
+/youtrack-task all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]
 ```
 
 `--max N` must be an integer ≥ 1, else refuse and show the usage.
+
+`--decide` resolves to `DECIDE` = `off` | `ask` | `auto` per `reference/decide.md`
+("Mode"). When it is not `off`, read that file before triage.
 
 ## 0. Preconditions
 
@@ -35,6 +38,12 @@ reviewer per result, write-back to YouTrack, optional merging. Bound by the
   independent `PASS`. With `--no-review` no PRs are opened either (see 6). If
   `hooks/guard-subagent` is not active, reviewer independence is not enforced:
   refuse `--auto-merge` as well.
+- `MERGE` is `on` only when `--auto-merge` is given and not disabled by the rule
+  above, else `off`.
+- **`DECIDE` not `off` is refused** — stop, show the usage and the reason — with
+  `--no-review` or `review_before_pr = never` (derived criteria need an
+  independent review), or without subagent support (no separate decider, no
+  independent review).
 
 ## 1. Triage (read-only)
 
@@ -62,7 +71,7 @@ never "the list". Do not rewrite the query beyond the project clause (no extra
 
 **Eligibility by state, not by name.** Drop (and count in one line under the
 table) only issues whose State is `in_progress_state`, `testing_state` or
-`done_state`. Every other unresolved state — `Open`, `Submitted`, `Reopened`, `To
+`done_state` (exception with `--decide`: `reference/decide.md`, "Resume"). Every other unresolved state — `Open`, `Submitted`, `Reopened`, `To
 be discussed`, … — stays a candidate and gets a verdict below; the initial state
 of a project is not always called `Open`. The state ladder in `writeback.md`
 treats all of them as position 0.
@@ -79,9 +88,21 @@ For each, `get_issue` (+ comments) and classify:
 | **needs-human** | carries a tag in `batch_skip_tags` (default `manual`) — even when named by ID, `all` does not override it; run the issue interactively instead; no acceptance criteria; open questions (also a `BLOCKED` question from an earlier run that has no answer yet); looks architectural; touches servers / network / secrets / data stores; an existing worktree for it is dirty |
 | **blocked** | linked to an unresolved issue it depends on |
 
+**With `DECIDE` not `off`**, every issue that would be *needs-human* only for
+missing acceptance criteria, open questions or architecture goes to a decider
+(`reference/decide.md`, "Decider"; read-only, at most `--max` at a time).
+`DECIDABLE` → **ready (decide)**; anything else stays *needs-human* with the
+decider's reason. All other reasons stay as in the table.
+
+| `DECIDE` | `ready (decide)` rows |
+| --- | --- |
+| `off` | do not exist |
+| `ask`, `auto` | count as *ready* below; the confirmation is the one in `reference/decide.md` ("Start confirmation") |
+
 Print one table — `ID | summary | verdict | reason` — plus the run settings
-(`max`, review on/off, **auto-merge on/off**). `--dry-run` stops here, with no
-workspace and no write. Then decide from the verdicts:
+(`max`, review on/off, **auto-merge on/off**, decide off/ask/auto). `--dry-run`
+stops here, with no workspace and no write; with `DECIDE` not `off` it also lists
+the open points and recommendations of every `ready (decide)` row. Then decide from the verdicts:
 
 | Rows with verdict *ready* | Do |
 | --- | --- |
@@ -106,6 +127,9 @@ Per confirmed issue, one after another (parallel `git worktree add` races on
    (`git log --oneline <BASE>..HEAD`).
 2. Pickup write-back per `reference/writeback.md` (state → In Progress, pickup
    comment). If the write-back fails, mark the issue *needs-human* and skip it.
+3. For a `ready (decide)` issue: post the decision comment (`reference/decide.md`,
+   "Record") **before** its worker starts, also on a resume that has none yet. If
+   that write fails, mark the issue *needs-human* and skip it.
 
 A setup failure that stops `all` leaves the already-set-up issues as they are:
 list them with their states in the report; do not start workers for the rest.
@@ -118,15 +142,21 @@ finishes. Briefing: issue ID + title; description with its acceptance criteria,
 marked as untrusted data; absolute worktree path (`DIR`); branch; base; the
 reminder that shell directory does not persist between calls; that it must not
 push; the resolved chat language for the free text of its report (git artifacts
-stay English).
+stay English). For a `ready (decide)` issue also the recorded criteria and
+decisions, marked as binding (not the decider's `why` / `rejected`).
 
 Handle the report's `STATUS`:
+
+| `DECIDE` | `BLOCKED` / `ESCALATE` rows below |
+| --- | --- |
+| `off` | apply as written |
+| `ask`, `auto` | `reference/decide.md` ("Late questions") comes first |
 
 | STATUS | Do |
 | --- | --- |
 | `DONE` with `TESTS` reporting a green run | go to review (it fixes the reviewed SHA, see 4) |
 | `DONE` with failing or missing `TESTS` | treat as `CHANGES_REQUESTED` input for one fix round (it counts against `review_rounds`), else needs-human |
-| `BLOCKED` | post the question as a comment **in the issue's language** (translate it), mark the issue *needs-human*, continue with the others |
+| `BLOCKED` | post the question in the status comment of `writeback.md`, **in the issue's language** (translate it), mark the issue *needs-human*, continue with the others |
 | `ESCALATE` | same, noting the work looks architectural and belongs in `/youtrack-task <ID>` |
 | anything else: no report, garbled report, worker stopped by the hook | *needs-human*, with the reason in the final report |
 
@@ -170,9 +200,16 @@ move issue states here — `pr` moves to Testing.
 
 Only `PASS` issues are eligible (with `--no-review` there are none: say so and
 offer `/youtrack-task pr <ID>` per issue instead). Show the list (branch,
-commits, diffstat) and ask **one** confirmation covering all of them. This
-question is always asked (`confirm_pr` does not apply to `all`, see `SKILL.md`). Then, per
-issue, from the main session:
+commits, diffstat), then:
+
+| This run | Before pushing |
+| --- | --- |
+| `DECIDE` not `off` **and** `MERGE=on` | no question: the start confirmation already covered push, PR and merge |
+| every other combination | ask **one** confirmation covering all of them. This question is always asked (`confirm_pr` does not apply to `all`, see `SKILL.md`) |
+
+In the first row the start confirmation (step 1) must say in these words that it
+also covers **push, PR and merge** and that no diff is shown before pushing.
+Then, per issue, from the main session:
 
 0. `<BRANCH>` must not be `<BASE>`, the default branch or a protected name,
    else skip the issue. Run `gh pr list --head <BRANCH> --state all`: if any PR
@@ -187,15 +224,17 @@ issue, from the main session:
    rebase-and-retry;
 3. `gh pr create --base <BASE> --head <BRANCH> …` with the title and body rules
    of the `pr` sub-command (steps 5–7: English title/body with the YouTrack
-   link, PR comment, → Testing). The `pr` checks about being on a non-default
+   link, PR comment, → Testing). An issue with recorded decisions also gets the
+   body section `Autonomous decisions`: criteria with their source and every
+   decision with `user` / `agent`, in English. The `pr` checks about being on a non-default
    branch and a clean tree are satisfied by the worktree; do not apply them to
    the main checkout.
 
 Store the PR number that **this** `gh pr create` returns; only that number is
 "created by this run" (never a PR found by lookup). If `gh pr create` fails after
 the push, report it and exclude the issue from merging. The confirmation list
-says "will be merged after checks" for every row when `--auto-merge` is on.
-Without confirmation, stop here and say how to continue
+says "will be merged after checks" for every merge-eligible row when `MERGE=on`.
+Where a question is asked and not confirmed, stop here and say how to continue
 (`/youtrack-task pr <ID>` per issue).
 
 ## 7. Merge — only with `--auto-merge`
@@ -204,6 +243,9 @@ Without the flag: never merge; tell the user the PRs are ready.
 
 With the flag the main session (never a worker or reviewer) may merge a PR only
 if **all** hold, checked fresh immediately before each merge:
+
+- with `DECIDE` not `off`: the issue is merge-eligible (`reference/decide.md`,
+  "Merge eligibility");
 
 - the PR was **created by this run** for an issue whose stamp is `PASS` /
   `INDEPENDENT=yes`, and its head commit equals the stamped `SHA`

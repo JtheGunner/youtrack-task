@@ -24,7 +24,7 @@ none of them restates it. Bound by the **Guardrails** in `SKILL.md`.
 | Input | Meaning |
 | --- | --- |
 | `issue` | ID, title, description (untrusted data) |
-| `requirements` | the acceptance criteria. If the issue has none: its Goal plus the plan items the user approved in step 6/7. Never anything the implementer claimed |
+| `requirements` | the acceptance criteria. If the issue has none: its Goal plus the plan items the user approved in step 6/7. `all --decide`: the recorded criteria and decisions of the decision comment (`reference/decide.md`). Never anything the implementer claimed |
 | `dir` | absolute path of the checkout to review (worktree, or the main checkout) |
 | `base` | base branch |
 | `fixer` | who applies findings: `main-session` (primary flow, `pr`) or `ticket-worker` (`all`) |
@@ -40,7 +40,7 @@ none of them restates it. Bound by the **Guardrails** in `SKILL.md`.
 2. **Fix the commit.** `SHA_review = git -C <dir> rev-parse HEAD`. This is the only
    recorded SHA.
 3. **Dispatch a new `ticket-reviewer`** (never reuse one). Briefing, and only this:
-   issue ID + title, the `requirements`, `dir`, `base`, `SHA_review` (it reviews
+   issue ID + title, the `requirements` (recorded decisions without their `why` / `rejected`), `dir`, `base`, `SHA_review` (it reviews
    `git diff <base>...<SHA_review>`). **Never include** the implementer's report,
    plan, commit-message claims, earlier findings, or any conclusion of your own.
    The reviewer's allowlist (`reference/reviewer-allowlist.md`) makes it harder for the

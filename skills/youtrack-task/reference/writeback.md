@@ -51,6 +51,7 @@ Use `add_issue_comment`. Markdown body. One comment per event.
 | pickup | `📌 Picked up in Claude Code\n\nBranch `<branch>` off `<base>`.` |
 | plan | `## 📝 Implementation plan (Claude Code)\n\n_Generated <ISO-date>_\n\n<plan markdown>` |
 | completion | `## ✅ Implemented (Claude Code)\n\nBranch `<branch>`. Files touched:\n<bullet list>\n\nReview: <PASS @ <short-sha> (<n> round(s)) \| skipped \| not independent>.\n\nNot pushed; no PR.` — one comment, only when step 8 (`--implement`) actually implemented something and the review gate did not end `FAILED` |
+| decisions (`all --decide`) | `## 🧭 Decisions (Claude Code)` — criteria and decisions, template in `reference/decide.md` ("Record"); posted before the worker starts |
 | worker plan (`all`) | `## 📝 Worker plan (summary, Claude Code)\n\n<PLAN lines>` — a post-hoc summary for audit; in `all` the triage confirmation replaces per-issue plan approval |
 | completion (`all`, `PASS` only) | `## ✅ Implemented and reviewed (Claude Code)\n\nBranch `<branch>`. Independent review: PASS (<n> round(s)). Files touched:\n<bullet list>\n\nNot yet pushed or merged.` — the wording follows what actually happened (after `pr`: *PR opened*; after an auto-merge: *merged*) |
 | status (`all`, not `PASS`) | `## ⏸ Needs attention (Claude Code)\n\n<reason: question / architectural / open review findings>` — never claims anything was implemented |

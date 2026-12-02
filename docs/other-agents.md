@@ -40,7 +40,7 @@ variable.
 |:-:|-----------|
 | 🏷️ | **Tool names** are matched by base name (`get_issue`, `update_issue`, …), not by the `mcp__youtrack__` prefix. |
 | 📜 | **Bundled `scripts/` are optional.** Without them on disk the skill falls back to plain in-place git: no worktrees, nothing forced. |
-| 🔍 | **The review gate runs in its weaker mode.** The `ticket-reviewer` agent and the hooks live at plugin level. The review is stamped `independent=no`, `pr` asks for confirmation, and `all --auto-merge` stays disabled. |
+| 🔍 | **The review gate runs in its weaker mode.** The `ticket-reviewer` agent and the hooks live at plugin level. The review is stamped `independent=no`, `pr` asks for confirmation, and `all --auto-merge` stays disabled. `all --decide` is refused. |
 
 ## Build the Agensi package
 

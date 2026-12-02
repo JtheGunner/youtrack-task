@@ -151,7 +151,7 @@ On pickup the plugin:
 /youtrack-task link <pr-url>             # attach an already-open PR
 /youtrack-task testing | done            # move the issue forward
 /youtrack-task worktree list|prune|take <ID>|remove <ID>
-/youtrack-task all [ID ...] [--max N] [--dry-run] [--auto-merge]
+/youtrack-task all [ID ...] [--decide [ask|auto]] [--max N] [--dry-run] [--auto-merge]
 ```
 
 - **State ladder:** `Open → In Progress → Testing → Done`, forward-only.
@@ -168,7 +168,7 @@ On pickup the plugin:
 | | Page | Covers |
 |:-:|------|--------|
 | 🚀 | [Usage](docs/usage.md) | Pickup steps, flags, creating issues, parallel worktrees, sub-commands |
-| 🤖 | [Batch (`all`)](docs/batch.md) | Triage, workers, review loop, `--auto-merge`, guard hook |
+| 🤖 | [Batch (`all`)](docs/batch.md) | Triage, workers, review loop, `--decide`, `--auto-merge`, guard hook |
 | ⚙️ | [Configuration](docs/configuration.md) | Config keys with defaults, how the config file is created and kept up to date, extra reviewer commands, what lives where, MCP tools used |
 | 🧩 | [Other agents](docs/other-agents.md) | Cursor, Copilot, Codex and the Agensi package: MCP setup and what differs |
 | 🩺 | [Troubleshooting](docs/troubleshooting.md) | Symptoms and fixes, grouped by topic |

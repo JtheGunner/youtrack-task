@@ -1,7 +1,7 @@
 # 🤖 Work through many issues at once (`all`)
 
 ```text
-/youtrack-task all [ID ...] [--max N] [--no-review] [--dry-run] [--auto-merge]
+/youtrack-task all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]
 ```
 
 One command instead of briefing the agent by hand. Back to the
@@ -30,7 +30,8 @@ One command instead of briefing the agent by hand. Back to the
 - If nothing is *ready*, the table is all you get: no follow-up question.
 - Issues are **never** run unattended when they are tagged `manual`, lack acceptance
   criteria, have open questions, are of architectural size, or touch servers /
-  network / secrets / data stores.
+  network / secrets / data stores. [`--decide`](#-let-open-points-be-decided---decide)
+  changes that for the first three; the rest stays.
 
 ### 2. Work
 
@@ -69,11 +70,61 @@ never deletes remote branches, and leaves a PR open if the host refuses.
 `--auto-merge` is refused together with `--no-review` or without subagent support,
 since a merge needs an independent review.
 
+With `--decide`, an issue must also be merge-eligible, see below.
+
 > [!WARNING]
 > `--auto-merge` lets the agent change your default branch. Use it only on
 > repositories with branch protection (required checks / reviews) and a token that
 > cannot force-push. Those server-side rules, not the plugin, are the real safety
 > net.
+
+---
+
+## 🧭 Let open points be decided (`--decide`)
+
+Without the flag, an issue with open questions or without acceptance criteria is
+skipped. With it, a read-only `ticket-decider` agent lists the criteria and every
+open point first.
+
+| Mode | Who decides | Your part |
+|------|-------------|-----------|
+| `--decide` / `--decide ask` | you decide the critical points, agents the technical ones | one question at the start |
+| `--decide auto` | agents decide everything that may be decided | the usual confirmation |
+
+| Class | Examples | `ask` | `auto` |
+|-------|----------|-------|--------|
+| technical | structure, naming, error handling | agent | agent |
+| critical | visible behaviour, interfaces, data model, new dependency, security, hard to reverse | you | agent, smallest reversible option |
+| never decided | servers, network, secrets, data stores, deleting data, spending money, tags in `batch_skip_tags` | skipped | skipped |
+
+- Every decision is posted on the issue before work starts, labelled `user` or
+  `agent`, and listed in the PR under *Autonomous decisions*.
+- A question that comes up during the work is decided by a new decider. A critical
+  one parks the issue in `ask`.
+- Answer a parked question in a comment on the issue, then run `all <ID> --decide` again.
+  Only your own comments count.
+- In `ask`, an issue with a critical point you leave unanswered is dropped from the
+  run.
+- `--decide` is refused with `--no-review`, with `review_before_pr = never` and
+  without subagent support.
+
+### Together with `--auto-merge`
+
+The start question then also covers push, PR and merge, so the run can finish
+without you. **You see no diff before the push.** A PR is merged only when nothing
+in it is unchecked:
+
+| Mode | Merged when |
+|------|-------------|
+| `ask` | you made every critical decision, and the criteria come from the issue or were shown to you |
+| `auto` | agents made no critical decision, and the criteria come from the issue |
+
+Other PRs stay open, reported as *decision not checked by you*.
+
+> [!WARNING]
+> With `--decide auto`, agents choose what gets built. A passing review shows that
+> the code matches their criteria, not that the criteria are what you wanted. An
+> agent can also misjudge a critical point as technical. Read the decisions.
 
 ---
 

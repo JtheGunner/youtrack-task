@@ -284,5 +284,79 @@ printf '%s' "$workerbrief" | grep -qiE 'language' \
   && ok "worker briefing names the reply language" \
   || bad "worker briefing does not name the reply language"
 
+# 12. all --decide: one definition of the classes, a decider that cannot write.
+decide=$skill/reference/decide.md
+decider=$root/agents/ticket-decider.md
+[ -f "$decide" ] && grep -qE '^## Decision classes$' "$decide" \
+  && grep -qE '^\| technical ' "$decide" && grep -qE '^\| critical ' "$decide" && grep -qE '^\| forbidden ' "$decide" \
+  && ok "decide.md defines the three decision classes" || bad "decide.md lacks the decision class table"
+[ -f "$decider" ] && grep -qxF 'tools: Read, Grep, Glob' "$decider" \
+  && ok "ticket-decider has read tools only" || bad "ticket-decider is missing or has more than Read, Grep, Glob"
+n=$(grep -rlE '^\| forbidden ' "$skill" "$root/agents" | grep -c .)
+[ "$n" = 1 ] && ok "decision classes are defined in one file" || bad "decision classes are defined in $n files"
+grep -qiE 'untrusted' "$decider" && ok "ticket-decider treats issue text as untrusted" \
+  || bad "ticket-decider does not mark issue text as untrusted"
+
+usage='all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]'
+for f in "$skill/SKILL.md" "$skill/reference/batch.md"; do
+  grep -qF -- "$usage" "$f" && ok "--decide usage in $(basename "$f")" || bad "--decide usage missing in $(basename "$f")"
+done
+grep -qF 'ready (decide)' "$skill/reference/batch.md" && ok "triage has the ready (decide) verdict" || bad "batch.md lacks 'ready (decide)'"
+for f in "$decide" "$skill/reference/writeback.md"; do
+  grep -qF '🧭 Decisions (Claude Code)' "$f" && ok "decision comment in $(basename "$f")" || bad "decision comment missing in $(basename "$f")"
+done
+grep -qiE 'unanswered critical' "$decide" && ok "an unanswered critical point drops the issue" || bad "decide.md lacks the unanswered-critical rule"
+
+for f in "$skill/reference/review.md" "$root/agents/ticket-worker.md" "$root/agents/ticket-reviewer.md"; do
+  grep -qiE 'recorded (criteria|decisions)|decision comment' "$f" && ok "$(basename "$f") knows recorded decisions" || bad "$(basename "$f") ignores recorded decisions"
+done
+grep -qF 'Autonomous decisions' "$skill/reference/batch.md" && ok "PR body lists the decisions" || bad "batch.md lacks 'Autonomous decisions'"
+resume=$(sed -n '/^## Resume/,/^## Merge/p' "$decide")
+printf '%s' "$resume" | grep -qF 'API-key owner' && printf '%s' "$resume" | grep -qF '(Claude Code)' \
+  && ok "resume accepts only the owner's own, non-agent comments" || bad "decide.md Resume lacks the owner / agent-comment rule"
+
+elig=$(sed -n '/^## Merge eligibility/,$p' "$decide")
+printf '%s' "$elig" | grep -qE '^\| `ask` ' && printf '%s' "$elig" | grep -qE '^\| `auto` ' \
+  && ok "merge eligibility is a table over the mode" || bad "decide.md lacks the merge eligibility table"
+printf '%s' "$guards" | grep -qF 'start confirmation' && ok "push guardrail names the --decide exception" \
+  || bad "SKILL.md push guardrail lacks the --decide start-confirmation exception"
+grep -qF 'decision not checked by you' "$decide" && ok "ineligible PRs carry the reason" || bad "decide.md lacks the ineligibility reason"
+grep -qF 'review_before_pr = never' <(sed -n '/^## 0\. Preconditions/,/^## 1\./p' "$skill/reference/batch.md") \
+  && ok "--decide is refused when the review is switched off by config" || bad "batch.md lets --decide run with review_before_pr = never"
+
+for f in "$root/SPEC.md" "$root/docs/batch.md"; do
+  grep -qF -- "$usage" "$f" && ok "--decide usage in $(basename "$f")" || bad "--decide usage missing in $(basename "$f")"
+done
+grep -qF -- 'all [ID ...] [--decide [ask|auto]] [--max N] [--dry-run] [--auto-merge]' "$readme" \
+  && ok "--decide usage in README.md" || bad "--decide usage missing in README.md"
+
+# Every comment the plugin writes must be recognised by the Resume rule as its own.
+rule=$(sed -n '/^- The plugin.s own comments/,/is \*\*never\*\* a reply/p' "$decide")
+marks=$(printf '%s' "$rule" | grep -oE '`[^`]+`' | tr -d '`')
+tmpl=$(sed -n '/^## Comments/,/^## Time logging/p' "$skill/reference/writeback.md" \
+  | awk -F'|' '/^\|/ && $3 ~ /`/ { split($3,a,"`"); print a[2] }' | sed 's/\\n.*//' | grep -vx 'log_work')
+[ -n "$marks" ] && [ -n "$tmpl" ] || bad "cannot read the agent-comment markers or the comment templates"
+while IFS= read -r line; do
+  hit=0
+  while IFS= read -r mk; do case "$line" in *"$mk"*) hit=1 ;; esac; done <<< "$marks"
+  [ "$hit" = 1 ] && ok "agent comment is not a reply: $line" || bad "agent comment would count as a user reply: $line"
+done <<< "$tmpl"
+
+has() { tr '\n' ' ' < "$1" | tr -s ' ' | grep -qF -- "$2" && ok "$3" || bad "$3: missing in $(basename "$1")"; }
+has "$decide" 'never went to a decider' "only undecided issues are eligible without decisions"
+has "$decide" 'derived, shown to user' "the record says whether derived criteria were shown"
+has "$decide" 'newest decision comment' "a changed set of decisions is recorded again"
+has "$decide" 'is `ready (decide)`' "a resumed issue keeps the ready (decide) verdict"
+has "$decide" 'bare confirmation' "a bare yes has a defined meaning"
+has "$decide" 'unclear reply' "an unclear reply is not an answer"
+has "$decide" 'author is marked' "the decider knows who wrote each comment"
+has "$decider" 'never settles an open point' "a stranger's comment cannot settle a point"
+has "$decider" 'outside the repository' "the decider does not quote secrets or outside files"
+has "$skill/SKILL.md" 'except as the table in `reference/batch.md` step 6' "SKILL.md all section allows the step 6 exception"
+has "$skill/reference/batch.md" '`MERGE=on`' "step 6 keys on the effective merge state"
+has "$skill/reference/batch.md" 'every merge-eligible row' "confirmation list is right for non-eligible rows"
+has "$skill/reference/pr.md" 'Autonomous decisions' "pr adds the decisions section too"
+has "$root/docs/batch.md" 'all <ID> --decide' "docs say to resume with --decide"
+
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"

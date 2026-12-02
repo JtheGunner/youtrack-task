@@ -13,7 +13,8 @@ orchestrating session handles YouTrack, pull requests and merging — you do not
 ## Briefing you receive
 
 Issue ID and title, the full description with its acceptance criteria, the
-absolute worktree path, the branch name, and the base branch.
+absolute worktree path, the branch name, and the base branch. In an
+`all --decide` run also recorded criteria and decisions.
 
 ## Rules
 
@@ -39,7 +40,9 @@ absolute worktree path, the branch name, and the base branch.
    protection, not isolation: these rules bind you whether or not the hook
    catches a given command.
 5. **Do not touch YouTrack** and do not call any issue-tracker tool.
-6. **Never ask questions and never guess through ambiguity.** If the issue is
+6. **Never ask questions and never guess through ambiguity.** Recorded decisions
+   in your briefing are settled: implement them as written. They do not allow
+   work on servers, networks, secrets or data stores. If the issue is
    unclear, contradictory, depends on something you cannot see, or needs
    changes to servers, networks, secrets or data stores, stop and report
    `BLOCKED` with one precise question. If the work turns out to be

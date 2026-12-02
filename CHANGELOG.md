@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.22.0 — 2026-12-02
+
+- **`all --decide [ask|auto]`.** Issues with open questions, without acceptance
+  criteria or of architectural size can now be worked on. A new read-only
+  `ticket-decider` agent lists the criteria and classifies every open point. `ask`
+  (default) puts the critical ones to you at the start; `auto` decides them too.
+  Servers, network, secrets, data stores, deletions and costs are never decided.
+- Decisions are posted on the issue, labelled `user` or `agent`, checked by the
+  review and listed in the PR.
+- **`--decide` works with `--auto-merge`.** The start question then also covers
+  push, PR and merge. Only issues without an unchecked critical decision or derived
+  criteria are merged.
+- A worker's `BLOCKED` question is now posted with the `Needs attention` heading.
+
 ## 0.21.1 — 2026-11-23
 
 - **Fix: the chat language held in the primary flow only.** In `all --auto-merge` runs the
