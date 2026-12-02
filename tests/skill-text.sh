@@ -284,5 +284,18 @@ printf '%s' "$workerbrief" | grep -qiE 'language' \
   && ok "worker briefing names the reply language" \
   || bad "worker briefing does not name the reply language"
 
+# 12. all --decide: one definition of the classes, a decider that cannot write.
+decide=$skill/reference/decide.md
+decider=$root/agents/ticket-decider.md
+[ -f "$decide" ] && grep -qE '^## Decision classes$' "$decide" \
+  && grep -qE '^\| technical ' "$decide" && grep -qE '^\| critical ' "$decide" && grep -qE '^\| forbidden ' "$decide" \
+  && ok "decide.md defines the three decision classes" || bad "decide.md lacks the decision class table"
+[ -f "$decider" ] && grep -qxF 'tools: Read, Grep, Glob' "$decider" \
+  && ok "ticket-decider has read tools only" || bad "ticket-decider is missing or has more than Read, Grep, Glob"
+n=$(grep -rlE '^\| forbidden ' "$skill" "$root/agents" | grep -c .)
+[ "$n" = 1 ] && ok "decision classes are defined in one file" || bad "decision classes are defined in $n files"
+grep -qiE 'untrusted' "$decider" && ok "ticket-decider treats issue text as untrusted" \
+  || bad "ticket-decider does not mark issue text as untrusted"
+
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"

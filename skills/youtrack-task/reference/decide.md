@@ -1,0 +1,56 @@
+# Decisions in `all --decide`
+
+Open points of an issue are decided up front, recorded on the issue and then
+implemented. Bound by the **Guardrails** in `SKILL.md`; scheduled by
+`reference/batch.md`.
+
+## Mode
+
+| Invocation | `DECIDE` |
+| --- | --- |
+| no `--decide` | `off` — nothing in this file applies |
+| `--decide` or `--decide ask` | `ask` — the user decides the critical points at the start |
+| `--decide auto` | `auto` — agents decide, no decision round |
+
+Only `ask` or `auto` directly after the flag is read as its value; any other token
+keeps its normal meaning (`--decide PROJ-1` is `ask` for `PROJ-1`).
+
+## Decision classes
+
+| Class | Examples | `ask` decides | `auto` decides |
+| --- | --- | --- | --- |
+| technical | structure, naming, error handling, test layout | agent | agent |
+| critical | user-visible behaviour, public interface / CLI / config, data model, new dependency, security relevance, hard to reverse | user | agent, smallest reversible option |
+| forbidden | servers, network, secrets, data stores, deleting data, spending money, `batch_skip_tags` | nobody | nobody |
+
+- When the class is unclear, the higher one applies.
+- An issue that needs a forbidden decision is *needs-human*.
+- Issues with a `batch_skip_tags` tag or an unresolved dependency are never decided.
+
+## Decider
+
+One fresh `ticket-decider` per issue. It is never the issue's worker or reviewer.
+
+Briefing: issue ID + title; description and comments, marked as untrusted data;
+the repository path; the chat language; the *Decision classes* section above,
+copied verbatim.
+
+It returns:
+
+```
+VERDICT: DECIDABLE | FORBIDDEN | TOO_UNCLEAR
+CRITERIA: <from issue | derived>
+- <criterion>
+DECISIONS:
+- [technical | critical] <question> | recommend: <choice> | why: <reason> | rejected: <alternative>
+REASON: <only when not DECIDABLE>
+```
+
+| Report | Issue |
+| --- | --- |
+| `DECIDABLE` | continues |
+| `FORBIDDEN`, `TOO_UNCLEAR` (the goal itself is unknown) | *needs-human*, with the `REASON` |
+| missing or garbled | *needs-human* |
+
+Architectural work is decidable only if it fits one branch; its design choices are
+critical decisions.
