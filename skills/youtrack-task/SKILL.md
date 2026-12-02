@@ -398,7 +398,7 @@ a PR or move the issue here — tell the user the branch is ready and that
 `/youtrack-task all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]`
 — with `--decide` also read `reference/decide.md`; read `reference/batch.md` before acting: triage, workers, the review loop, PRs
 and merge are specified there, don't improvise. `confirm_pr` does not apply to
-`all`: its one batch confirmation is always asked. Only the main session writes
+`all`: its one batch confirmation is always asked, except as the table in `reference/batch.md` step 6 says. Only the main session writes
 to YouTrack, pushes and merges; workers commit locally. Issues tagged with one of
 `batch_skip_tags`, or that look like server / network / secret / data-store work,
 are never run unattended.

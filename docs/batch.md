@@ -101,7 +101,7 @@ open point first.
   `agent`, and listed in the PR under *Autonomous decisions*.
 - A question that comes up during the work is decided by a new decider. A critical
   one parks the issue in `ask`.
-- Answer a parked question in a comment on the issue, then run `all <ID>` again.
+- Answer a parked question in a comment on the issue, then run `all <ID> --decide` again.
   Only your own comments count.
 - In `ask`, an issue with a critical point you leave unanswered is dropped from the
   run.

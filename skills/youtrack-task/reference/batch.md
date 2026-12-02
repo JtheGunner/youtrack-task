@@ -38,6 +38,8 @@ reviewer per result, write-back to YouTrack, optional merging. Bound by the
   independent `PASS`. With `--no-review` no PRs are opened either (see 6). If
   `hooks/guard-subagent` is not active, reviewer independence is not enforced:
   refuse `--auto-merge` as well.
+- `MERGE` is `on` only when `--auto-merge` is given and not disabled by the rule
+  above, else `off`.
 - **`DECIDE` not `off` is refused** — stop, show the usage and the reason — with
   `--no-review` or `review_before_pr = never` (derived criteria need an
   independent review), or without subagent support (no separate decider, no
@@ -202,7 +204,7 @@ commits, diffstat), then:
 
 | This run | Before pushing |
 | --- | --- |
-| `DECIDE` not `off` **and** `--auto-merge` | no question: the start confirmation already covered push, PR and merge |
+| `DECIDE` not `off` **and** `MERGE=on` | no question: the start confirmation already covered push, PR and merge |
 | every other combination | ask **one** confirmation covering all of them. This question is always asked (`confirm_pr` does not apply to `all`, see `SKILL.md`) |
 
 In the first row the start confirmation (step 1) must say in these words that it
@@ -231,8 +233,8 @@ Then, per issue, from the main session:
 Store the PR number that **this** `gh pr create` returns; only that number is
 "created by this run" (never a PR found by lookup). If `gh pr create` fails after
 the push, report it and exclude the issue from merging. The confirmation list
-says "will be merged after checks" for every row when `--auto-merge` is on.
-Without confirmation, stop here and say how to continue
+says "will be merged after checks" for every merge-eligible row when `MERGE=on`.
+Where a question is asked and not confirmed, stop here and say how to continue
 (`/youtrack-task pr <ID>` per issue).
 
 ## 7. Merge — only with `--auto-merge`

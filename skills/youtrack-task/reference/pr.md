@@ -63,7 +63,9 @@ push + open the PR themselves, then run `/youtrack-task link <url>`.
      below rather than replacing it.
    - `<body>` is **English** and always includes: a link to the YouTrack issue
      (`<YOUTRACK_MCP_URL without /mcp>/issue/<ID>`), a one-line summary, and a
-     short bullet list of the commits. The merge commit inherits this title, so
+     short bullet list of the commits. If the newest decision comment of the
+     API-key owner exists (`reference/decide.md`), add the section
+     `Autonomous decisions` with its criteria and decisions. The merge commit inherits this title, so
      it must not carry non-English text.
 7. **YouTrack write-back**, in this order:
    1. Unless `--no-move`: if the issue is before `testing_state` on the ladder,
