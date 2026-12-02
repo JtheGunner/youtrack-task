@@ -61,7 +61,16 @@ for r in '2>&1' '>push.log' '2>/dev/null' '>>push.log' '&>push.log' '> push.log'
   t 0 "redirection $r: non-issue branch push passes" "$repo" "git push origin main $r"
   t 2 "redirection $r: unreviewed issue branch still denied" "$wt" "git push -u origin feat/X-1-demo $r" "has no review"
   t 2 "redirection $r: unreviewed gh pr create still denied" "$repo" "gh pr create --head feat/X-1-demo $r" "has no review"
+  t 0 "redirection $r: non-issue gh pr create passes" "$repo" "gh pr create --head main $r"
 done
+# the '&' of `&<` is the background operator, not part of the redirection
+t 2 "background '&' before '<' still separates the push" "$wt" "true &</dev/null git push -u origin feat/X-1-demo" "has no review"
+t 2 "background '&' before '<<<' still separates the push" "$wt" "true &<<<x git push -u origin feat/X-1-demo" "has no review"
+# a substitution as target must not cut the refspecs off the push
+t 2 "command substitution as target stays denied" "$repo" "git push > \$(mktemp) origin feat/X-1-demo" "cannot resolve"
+t 2 "target ending in a command substitution stays denied" "$repo" "git push >log-\$(date) origin feat/X-1-demo" "cannot resolve"
+t 2 "process substitution as target stays denied" "$repo" "git push 2> >(tee push.log) origin feat/X-1-demo" "cannot resolve"
+t 0 "two descriptor redirections in a row pass" "$repo" "git push origin main 1>out.log 2>err.log"
 t 2 "redirection before the command is still gated" "$wt" "2>&1 git push -u origin feat/X-1-demo" "has no review"
 t 2 "redirection between the arguments is still gated" "$wt" "git push 2>&1 origin feat/X-1-demo" "has no review"
 t 2 "digits glued to a word stay part of the refspec" "$wt" "git push origin no-such2>push.log" "refspec source 'no-such2'"

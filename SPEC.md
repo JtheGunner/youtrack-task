@@ -361,7 +361,8 @@ also covers a plain `git push` and the user's own `/ship`. Passes untouched: oth
 branches, deletions, pure `--tags` pushes, `review_before_pr = never`, and subagent
 calls (those belong to `hooks/guard-subagent`). Unquoted shell redirections and
 their targets (`2>&1`, `>file`, `&>file`, `< file`) are removed before parsing, so
-they neither count as arguments nor hide a push. Like that hook it is best effort.
+they neither count as arguments nor hide a push. A target that runs into `(` (`>$(…)`,
+`>(…)`) is left in place, so such a push stays denied. Like that hook it is best effort.
 It fails open on environment gaps (no `jq`, a directory that is not a git repo) but
 **denies** what it cannot follow: a push with a quoted, escaped, `$`- / brace- /
 wildcard- / tilde-expanded remote or refspec, a refspec source that does not
