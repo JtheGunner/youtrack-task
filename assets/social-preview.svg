@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="youtrack-task: work JetBrains YouTrack issues without leaving your repo">
-  <title>youtrack-task social preview</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="YouTrack Flow for AI Agents: work JetBrains YouTrack issues without leaving your repo">
+  <title>YouTrack Flow for AI Agents social preview</title>
   <rect width="1280" height="640" fill="#111114"/>
 
   <!-- Logo, taken unchanged from logo.svg -->
@@ -58,7 +58,8 @@
   </g>
   </svg>
 
-  <text x="546" y="300" fill="#f8fafc" font-family="Menlo, 'DejaVu Sans Mono', monospace" font-size="84" font-weight="700">youtrack-task</text>
-  <text x="550" y="372" fill="#a1a1aa" font-family="Helvetica, Arial, sans-serif" font-size="32">Work JetBrains YouTrack issues</text>
-  <text x="550" y="418" fill="#a1a1aa" font-family="Helvetica, Arial, sans-serif" font-size="32">without leaving your repo.</text>
+  <text x="546" y="258" fill="#f8fafc" font-family="Menlo, 'DejaVu Sans Mono', monospace" font-size="84" font-weight="700">YouTrack Flow</text>
+  <text x="546" y="356" fill="#f8fafc" font-family="Menlo, 'DejaVu Sans Mono', monospace" font-size="84" font-weight="700">for AI Agents</text>
+  <text x="550" y="428" fill="#a1a1aa" font-family="Helvetica, Arial, sans-serif" font-size="32">Work JetBrains YouTrack issues</text>
+  <text x="550" y="474" fill="#a1a1aa" font-family="Helvetica, Arial, sans-serif" font-size="32">without leaving your repo.</text>
 </svg>
