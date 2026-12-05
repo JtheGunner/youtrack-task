@@ -76,7 +76,9 @@ youtrack-task/
 │   └── package-agensi       # builds dist/agensi/youtrack-task.zip (marketplace upload)
 ├── assets/
 │   ├── logo.svg             # logo source: dark metallic tile, pink shapes, transparent background
-│   └── logo.png             # 512 px RGBA export of logo.svg, shown in the README header
+│   ├── logo.png             # 512 px RGBA export of logo.svg, shown in the README header
+│   ├── social-preview.svg   # source of the GitHub social preview (1280×640), embeds the logo
+│   └── social-preview.png   # export of social-preview.svg, uploaded in the GitHub repo settings
 ├── config.example.toml      # documents every optional override, dummy values only
 ├── README.md                # short entry point: what it does, quick start (2 env vars + token, then /plugin install), cheat sheet, links to docs/
 ├── docs/
