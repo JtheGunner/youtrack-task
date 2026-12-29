@@ -68,6 +68,7 @@ Pick the route that matches your agent:
 |    | Route | How |
 |:--:|-------|-----|
 | 🟣 | **Claude Code** | Plugin: the steps right below. Gives you every feature. |
+| 💬 | **claude.ai** | Add the plugin there and connect YouTrack as a connector by hand. You can ignore a *Finish setup* hint that stays: [claude.ai](docs/troubleshooting.md#-claudeai). |
 | 📦 | **Agensi** | Get the skill from the [Agensi listing](https://www.agensi.io/skills/youtrack-flow-for-ai-agents), then add the YouTrack MCP server to your agent. |
 | 🚀 | **Product Hunt** | Find the product on [Product Hunt](https://www.producthunt.com/products/youtrack-task) and follow its links: <a href="https://www.producthunt.com/products/youtrack-task?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-youtrack-flow-for-ai-agents" target="_blank" rel="noopener noreferrer"><img alt="YouTrack Flow for AI Agents on Product Hunt" width="125" height="27" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1313575&amp;theme=dark&amp;t=1794499989612"></a> |
 | 🧩 | **Cursor, Copilot, Codex, others** | Skill folder plus the YouTrack MCP server in the agent's MCP settings: [Other agents](docs/other-agents.md). |

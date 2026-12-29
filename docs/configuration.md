@@ -11,6 +11,8 @@ Back to the [README](../README.md).
 
 The plugin's bundled MCP definition (`.mcp.json`) references `${YOUTRACK_MCP_URL}`
 and `${YOUTRACK_TOKEN}`. Nothing instance-specific is stored in this repo.
+claude.ai does not have these variables; see
+[Troubleshooting](troubleshooting.md#-claudeai).
 
 ## Config overrides
 

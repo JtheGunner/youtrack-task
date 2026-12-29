@@ -3,6 +3,7 @@
 Find your symptom, apply the fix. Back to the [README](../README.md).
 
 **Jump to:** [Setup and connection](#-setup-and-connection) ·
+[claude.ai](#-claudeai) ·
 [Pickup](#-pickup) · [Issues and comments](#-issues-and-comments) ·
 [Pull requests and review](#-pull-requests-and-review) ·
 [Worktrees](#-worktrees) · [Batch (`all`)](#-batch-all) ·
@@ -20,6 +21,19 @@ Find your symptom, apply the fix. Back to the [README](../README.md).
 | `config.toml` was not created or has no new options after an update | The sync runs once per plugin version at the start of a Claude Code session, so restart Claude Code after the update. A warning *"could not update …"* at the start means the config directory is not writable; fix that and start a new session, it tries again. Your previous file is kept as `config.toml.bak` whenever the sync changed something. |
 | Scripts reported as missing (`SCRIPTS=missing`) | The skill was loaded without its `scripts/` directory, so it falls back to plain git in place. Install it as a plugin (or copy the whole skill directory) so `‹skill-dir›/scripts/read-config` exists. |
 | Issues still come out in English although you write German | Almost always a stale plugin: third-party marketplaces don't auto-update. Run `/plugin marketplace update youtrack-task` then `/plugin update youtrack-task@youtrack-task`, restart Claude Code, and check the version under `/plugin`. Enable *Auto-update* for the marketplace in `/plugin` → Marketplaces to stop it recurring. If it persists, name the language in your input ("auf Deutsch"): an explicit instruction always wins. |
+
+## 💬 claude.ai
+
+The bundled `.mcp.json` takes its URL and token from environment variables, which
+claude.ai does not have. Connect YouTrack there as a connector instead. The skill
+finds the YouTrack tools through any connector. Steps that need a git checkout
+(branches, tests, pull requests) belong in Claude Code.
+
+| Symptom | Fix |
+|---------|-----|
+| The plugin stays on *Finish setup* although the YouTrack connector is connected, and trying again says the connector already exists | You can ignore the hint: enable the connector in the chat and use the skill. The likely cause is the placeholder `${YOUTRACK_MCP_URL}` in `.mcp.json`, which never matches the URL of your connector. |
+| "Server URL doesn't match expected format" when connecting YouTrack | The YouTrack connector in the directory accepts only `*.youtrack.cloud` addresses. For a self-hosted server use *Add custom connector* with `https://<your-host>/mcp`. The server must be reachable from the internet. |
+| The custom connector cannot sign in with OAuth | In YouTrack open *Administration → Access Management → OAuth Clients* and turn on *Allow automatic OAuth client registration via CIMD* (YouTrack 2026.2 or newer). Or register an OAuth client by hand and enter its ID and secret in the connector. See the [JetBrains guide](https://www.jetbrains.com/help/youtrack/server/model-context-protocol-server.html). |
 
 ## 🌿 Pickup
 
