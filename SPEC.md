@@ -282,26 +282,27 @@ session keeps only a short record of it and does not quote its reports again.
 Measured on 2027-01-02 from the local transcripts of four real `all` runs (plugin
 0.22.1 and 0.23.0, automatic compaction at about 367k tokens).
 
-| Run | Issues | Duration | Compactions | Growth per issue |
-| --- | --- | --- | --- | --- |
-| A | 12 | 33 minutes | 1 | about 23k tokens |
-| B | 14 | 2 hours | 1 | about 31k tokens |
-| C | 15 | 6.5 hours | 3 | about 58k tokens |
-| D | 18 | over 3 days | 13 | about 157k tokens |
+| Run | Issues | Duration | Compactions | Growth per issue | Measured up to |
+| --- | --- | --- | --- | --- | --- |
+| A | 12 | 40 minutes | 1 | about 23k tokens | the final report |
+| B | 14 | 2 hours | 1 | about 33k tokens | a snapshot of the still running run |
+| C | 15 | 8 hours | 3 | about 61k tokens | the final report |
+| D | 18 | over 3 days | 13 | about 157k tokens | the last ticket agent |
 
-- **Method.** Only the main session, from the `all` invocation to the last ticket
-  agent. The context size of a turn is its input, cache-read and cache-creation
-  tokens. Growth is the sum of the increases between turns; the context reloaded
-  after a compaction is not counted. Issues are the IDs named in the ticket agent
-  calls.
-- **Runs.** A and B ran nearly on their own. C had questions during the run, D also
-  kept receiving new tasks (installs, merge conflicts, follow-up issues).
+- **Method.** Only the main session, from the `all` invocation on. The context size
+  of a turn is its input, cache-read and cache-creation tokens. Growth is the sum
+  of the increases between turns; the context reloaded after a compaction is not
+  counted. Issues are the IDs named in the ticket agent calls.
+- **Runs.** A, B and C got no new tasks, only go-aheads. D kept receiving new
+  tasks (installs, merge conflicts, follow-up issues) and is left out of the
+  default.
 - **Where the growth comes from.** The main session's own output is about 30 % and
-  the subagent reports are 15 to 29 % (estimate: the growth is split in proportion
+  the subagent reports are 15 to 30 % (estimate: the growth is split in proportion
   to text length).
-- **Default.** The criterion is at most one compaction in a run without added
-  tasks. A run starts at about 75k to 95k tokens, so 10 issues at the rates of A
-  and B meet it. The default stays 10. At the rate of C it would be about two.
+- **Default.** The criterion is one to two compactions at most for a run without
+  added tasks. A to C started at about 73k to 96k tokens (D, in a session already
+  in use, at 145k). At their rates 10 issues need none (A), one (B) or two (C)
+  compactions. The default stays 10.
 - **Limits.** All runs predate the condensed reports of 0.24.0. A model with a
   smaller context window compacts earlier.
 

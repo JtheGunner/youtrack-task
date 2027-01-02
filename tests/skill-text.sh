@@ -446,7 +446,7 @@ for f in "$skill/SKILL.md" "$root/config.example.toml" "$root/SPEC.md" "$root/do
   fi
 done
 has "$root/SPEC.md" '#### Context use of the main session' "SPEC.md records the context measurement"
-has "$root/SPEC.md" 'at most one compaction' "SPEC.md states the criterion for the default"
+has "$root/SPEC.md" 'one to two compactions' "SPEC.md states the criterion for the default"
 
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"
