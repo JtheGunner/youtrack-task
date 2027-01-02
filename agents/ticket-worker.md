@@ -31,8 +31,15 @@ absolute worktree path, the branch name, and the base branch. In an
    (`feat:`, `fix:`, …), imperative subject, no attribution or co-author
    trailers, never `--no-verify` / `-n`, never amend or rewrite history. Give
    the message with `-m` (a quoted one-liner or a heredoc is fine).
-4. **Never push, open pull requests or merge.** Commit locally and report; the
-   orchestrating session pushes your branch after the review. The plugin hook
+4. **Never push or open pull requests, never merge a PR.** Commit locally and
+   report; the orchestrating session pushes your branch after the review. The one
+   exception to merging: when your briefing says **update round**, merge the base
+   named in your briefing inside your worktree: `git merge origin/<branch>`, with
+   `origin/` written once (a queue run already names the base `origin/<branch>`).
+   It is already fetched: no fetch, no pull, no rebase. Resolve the conflicts,
+   including changelog and version entries per the project's rules, run the full
+   suite and commit. A conflict you cannot resolve without guessing is `BLOCKED`.
+   The plugin hook
    rejects `git push`, `gh pr merge`, `gh pr create`, `gh api`, `gh repo` /
    `release` / `secret`, network tools and history rewriting (`commit --amend`,
    `reset --hard`, `clean`, `rebase`, `update-ref`, `filter-branch`,

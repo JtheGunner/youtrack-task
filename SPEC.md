@@ -40,7 +40,7 @@ youtrack-task/
 │   └── require-review       # opt-in (review_gate_hook): no push / gh pr create of an issue branch without a review stamp
 ├── agents/
 │   ├── ticket-decider.md    # `all --decide`: read-only, criteria + classified open points for one issue
-│   ├── ticket-worker.md     # `all`: implements one issue in its worktree, headless
+│   ├── ticket-worker.md     # `all`: implements one issue in its worktree, headless; in a queue run also merges the base into it (update round)
 │   └── ticket-reviewer.md   # review gate: read-only, independent review of one branch
 ├── skills/
 │   └── youtrack-task/
@@ -52,7 +52,10 @@ youtrack-task/
 │       │   ├── setup-workspace   # step 4: worktree-vs-in-place decision + create + bootstrap
 │       │   ├── sweep-worktrees   # pr / done / prune: remove finished worktrees safely
 │       │   ├── worktree-detach   # worktree take|remove: free one issue's branch
-│       │   └── review-stamp      # review gate: write|check "PASS on this exact commit"
+│       │   ├── review-stamp      # review gate: write|check "PASS on this exact commit"
+│       │   ├── plan-order        # `all --auto-merge`: which dependent issues may start, and in what order
+│       │   ├── branch-overlap    # `all --auto-merge`: is a branch behind its base, do both change a file
+│       │   └── queue-state       # `all --auto-merge`: the state file of one queue run
 │       └── reference/
 │           ├── branching.md      # branch-name + type→prefix rules
 │           ├── pickup.md         # primary flow step 4: setup-workspace call, MODE handling, resume check
@@ -67,6 +70,7 @@ youtrack-task/
 │           ├── review.md         # the review gate: one procedure for primary flow, `pr` and `all` (stamp contract and hook internals: this file)
 │           ├── reviewer-allowlist.md # what the reviewer may run (built-in, `reviewer_commands`, `.youtrack-task/reviewer-commands` on the base branch) and the `BLOCKED` result
 │           ├── batch.md          # contract for `all`: triage, workers, scheduling the review gate, PRs, merge
+│           ├── queue.md          # `all --auto-merge`: dependencies, queue, integration one at a time, failure
 │           ├── decide.md             # `all --decide`: modes, decision classes, confirmation, record, late questions, resume, merge eligibility
 │           └── worktrees.md      # contract for the two scripts
 ├── .github/workflows/
@@ -79,11 +83,12 @@ youtrack-task/
 │   ├── logo.png             # 512 px RGBA export of logo.svg, shown in the README header
 │   ├── social-preview.svg   # source of the GitHub social preview (1280×640), embeds the logo
 │   └── social-preview.png   # export of social-preview.svg, uploaded in the GitHub repo settings
+├── tests/                   # script, hook and skill-text tests (`*.sh`, incl. plan-order, branch-overlap, queue-state); manual checklist in README.md
 ├── config.example.toml      # documents every optional override, dummy values only
 ├── README.md                # short entry point: what it does, quick start (2 env vars + token, then /plugin install), cheat sheet, links to docs/
 ├── docs/
 │   ├── usage.md             # pickup steps, flags, `new`, parallel worktrees, sub-commands, lifecycle
-│   ├── batch.md             # `all`: triage, workers, review loop, --auto-merge, guard hook
+│   ├── batch.md             # `all`: triage, workers, review loop, --auto-merge, dependency chains, guard hook
 │   ├── configuration.md     # config keys with defaults, what lives where, MCP tools used
 │   ├── other-agents.md      # Cursor / Copilot / Codex / Agensi: MCP setup, what differs
 │   └── troubleshooting.md   # symptoms and fixes, grouped by topic
@@ -234,7 +239,7 @@ Sub-commands (same skill, dispatched on first arg). All ship in v1.
 
 State ladder: `Open → In Progress → Testing → Done` (fixed; only the state names are configurable). Pickup moves `Open → In
 Progress` automatically. `pr` is the only command that pushes (plus `all`, where the main session pushes reviewed branches) — it needs `gh`,
-prompts before pushing (unless `confirm_pr = false` / `--no-confirm-pr`), never force-pushes/deletes, merges only under `all --auto-merge`, and moves the issue to
+prompts before pushing (unless `confirm_pr = false` / `--no-confirm-pr`; `all` as below), never force-pushes/deletes, merges only under `all --auto-merge`, and moves the issue to
 Testing. `pr` runs in this order: checks (repo, not the default branch, commits
 ahead) → clean tree (commit / stash, asked once) → review gate or waiver →
 commits + diffstat and the confirmation → push → PR → state change → comment (its
@@ -257,7 +262,8 @@ page); the initial state of a project need not be `Open`. Triage (one table; one
 confirmation, none when nothing is *ready*) → serial setup (worktree + pickup write-back) → parallel
 `ticket-worker`s → the shared review gate per result (a fresh `ticket-reviewer`
 that sees only the issue and the diff) → report with overlap warnings → PRs after one confirmation listing
-them → merge **only** with `--auto-merge`.
+them → merge **only** with `--auto-merge`. With `--auto-merge`, dependent issues or
+`--decide` turn this into the *dependency queue* below.
 
 `--decide [ask|auto]` (contract: `reference/decide.md`) adds a read-only
 `ticket-decider` per issue that lacks criteria, has open questions or is of
@@ -269,11 +275,31 @@ before the worker starts and are part of the review requirements. With
 issues without an unchecked critical decision or derived criteria are merged.
 Refused with `--no-review`, `review_before_pr = never` or without subagent support.
 
+#### Dependency queue (`all --auto-merge`)
+
+Contract: `reference/queue.md`. Without `--auto-merge`, without subagent support or
+without `scripts/`, an issue with an unresolved dependency stays *blocked*.
+
+| Topic | Rule |
+| --- | --- |
+| applies | merging is on and (a ready issue has a prerequisite, or `--decide`) |
+| dependencies | only YouTrack's *Depend* link (`search_issues` `is required for: <ID>`). Outside the run, a prerequisite is satisfied when resolved, or when it is in `testing_state` and a merged PR into the base has its ID in the head branch |
+| order | `scripts/plan-order` decides after every event which issues may start; a cycle blocks its issues and their dependents |
+| confirmation | one, at the start: the order, plus push, PR and merge; no diff is shown before pushing |
+| start of an issue | only after its prerequisites are merged, from the fetched `origin/<base>`, which is also the base of every review and diff |
+| integration | one issue at a time after `PASS`: overlap check → push and PR → required checks (at most 30 minutes) → overlap check → `gh pr merge --merge --match-head-commit` |
+| update round | `scripts/branch-overlap`: both sides changed a file → the worker merges `origin/<base>` (no rebase), tests, new review. Once the PR exists, one extra round (also when `BEHIND` / `CONFLICTING`) |
+| failure | every issue the run will not merge is *needs-human* and stops only its dependents; that includes issues that are not merge-eligible and branches with an earlier PR |
+| stale ref, setup | a `git fetch` is retried once, then the issue is *needs-human* (after a merge the next fetch decides); a setup result without a workspace stops only that issue |
+| state | `scripts/queue-state`, one file per run in `<git-common-dir>/youtrack-task/queue/<run-id>`, so it survives a compaction |
+
+The three scripts' contracts are their header comments.
+
 - Only the main session writes to YouTrack and merges (subagents cannot spawn
   subagents; one writer keeps the language and assignee rules in one place).
 - Workers commit locally and never push; the main session pushes a branch only
-  after a `PASS` and the single PR confirmation (`--decide --auto-merge`: the start
-  confirmation). Reviewers are confined to a
+  after a `PASS` and the single PR confirmation (`--decide --auto-merge` and the queue:
+  the start confirmation). Reviewers are confined to a
   read-only allowlist as a best-effort measure (test runners such as Gradle check
   tasks are allowed; the code they run is outside the guard) and are instructed
   not to read commit messages or PR text — `git log` / `git show` are denied, but
@@ -305,9 +331,10 @@ Refused with `--no-review`, `review_before_pr = never` or without subagent suppo
   `timeout: 10`.
 - `--auto-merge`: PR created by this run (a reused PR is never auto-merged), head
   commit equal to the SHA the reviewer passed, at least one required check and
-  all green, `CLEAN`, no file overlap with another issue of the run, plain
+  all green, `CLEAN`, no file overlap with another issue of the run (in a queue run an
+  update round instead), plain
   `gh pr merge --merge --match-head-commit`, no admin bypass, no remote-branch
-  deletion, sequential with a full re-check before each. Refused with
+  deletion, sequential with a full re-check before each merge. Refused with
   `--no-review` or without subagent support.
 - Subagents have no working-directory option and a `cd` does not persist between
   Bash calls, so workers prefix each command with `cd <worktree> &&`.

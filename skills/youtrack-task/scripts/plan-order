@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# plan-order — decide which issues of a batch run may start, given their
+# prerequisites, so the order never depends on the model.
+#
+# Usage: plan-order [--satisfied CSV] [--merged CSV] [--running CSV] [--failed CSV]
+#   stdin        one line per ready issue of the run: <ID> [<PREREQUISITE-ID> ...]
+#   --satisfied  prerequisites outside the run that are resolved or merged
+#                (ignored for IDs that have a stdin line)
+#   --merged     issues of this run merged by this run
+#   --running    started, not yet merged or failed
+#   --failed     ended as needs-human, or dropped at the confirmation
+#
+# Output (KEY=VALUE, each group in stdin order):
+#   EDGES=<n>          prerequisite links between two stdin issues
+#   LEVEL=<n> <ID> ... per level, over issues neither merged, failed nor blocked
+#   READY=<ID>         may start now
+#   WAITING=<ID> <open prerequisite> ...
+#   BLOCKED=<ID> <root prerequisite ID>|cycle
+#   ERROR=bad-id|duplicate|missing-value|unknown-arg (exit 2)
+set -uo pipefail
+set -f            # IDs are split on whitespace; never glob them
+export LC_ALL=C   # [A-Z] means ASCII upper case only
+die() { echo "ERROR=$*"; exit 2; }
+
+ID_PATTERN='^[A-Z][A-Z0-9_]*-[0-9]+$'
+require_id() { [[ $1 =~ $ID_PATTERN ]] || die "bad-id: $1"; }
+contains() { [[ " $1 " == *" $2 "* ]]; } # $1 = space-separated list ; $2 = ID
+
+SATISFIED='' MERGED='' RUNNING='' FAILED=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --satisfied|--merged|--running|--failed) [ $# -ge 2 ] || die "missing-value: $1" ;;
+    *) die "unknown-arg: $1" ;;
+  esac
+  values=${2//,/ }
+  for id in $values; do require_id "$id"; done
+  case "$1" in
+    --satisfied) SATISFIED="$SATISFIED $values" ;;
+    --merged)    MERGED="$MERGED $values" ;;
+    --running)   RUNNING="$RUNNING $values" ;;
+    --failed)    FAILED="$FAILED $values" ;;
+  esac
+  shift 2
+done
+
+# Parallel indexed arrays, one entry per stdin issue (bash 3.2 has no maps).
+ids=()     # issue ID
+deps=()    # prerequisite IDs, space-separated, without repeats
+blocked=() # cause, or empty
+level=()   # level number, or empty
+count=0
+
+find_issue() { # $1 = ID ; sets found to its index, or -1
+  for ((found = 0; found < count; found++)); do
+    [ "${ids[found]}" = "$1" ] && return 0
+  done
+  found=-1
+}
+
+while read -r -a words || [ "${#words[@]}" -gt 0 ]; do
+  [ "${#words[@]}" -gt 0 ] || continue
+  for id in "${words[@]}"; do require_id "$id"; done
+  find_issue "${words[0]}"
+  [ "$found" = -1 ] || die "duplicate: ${words[0]}"
+  prerequisites=''
+  for id in "${words[@]:1}"; do
+    contains "$prerequisites" "$id" || prerequisites="$prerequisites $id"
+  done
+  ids[count]=${words[0]}
+  deps[count]=$prerequisites
+  blocked[count]=''
+  level[count]=''
+  count=$((count + 1))
+done
+
+is_closed() { contains "$MERGED" "${ids[$1]}" || contains "$FAILED" "${ids[$1]}"; }
+is_open() { ! is_closed "$1" && [ -z "${blocked[$1]}" ]; }
+
+blocking_cause() { # $1 = index ; sets cause from the first blocking prerequisite
+  local prerequisite
+  cause=''
+  for prerequisite in ${deps[$1]}; do
+    contains "$MERGED" "$prerequisite" && continue
+    if contains "$FAILED" "$prerequisite"; then
+      cause=$prerequisite
+    else
+      find_issue "$prerequisite"
+      if [ "$found" != -1 ]; then
+        cause=${blocked[found]}
+      elif ! contains "$SATISFIED" "$prerequisite"; then
+        cause=$prerequisite
+      fi
+    fi
+    [ -z "$cause" ] || return 0
+  done
+}
+
+# Pass blocking causes down until nothing changes.
+changed=true
+while $changed; do
+  changed=false
+  for ((i = 0; i < count; i++)); do
+    is_open "$i" || continue
+    blocking_cause "$i"
+    [ -n "$cause" ] || continue
+    blocked[i]=$cause
+    changed=true
+  done
+done
+
+next_level() { # $1 = index ; sets candidate, or empty while a level is missing
+  local prerequisite
+  candidate=1
+  for prerequisite in ${deps[$1]}; do
+    contains "$MERGED" "$prerequisite" && continue
+    find_issue "$prerequisite"
+    [ "$found" != -1 ] || continue
+    if [ -z "${level[found]}" ]; then candidate=''; return 0; fi
+    [ "${level[found]}" -lt "$candidate" ] || candidate=$((level[found] + 1))
+  done
+}
+
+# Assign levels until nothing changes.
+changed=true
+highest=0
+while $changed; do
+  changed=false
+  for ((i = 0; i < count; i++)); do
+    is_open "$i" && [ -z "${level[i]}" ] || continue
+    next_level "$i"
+    [ -n "$candidate" ] || continue
+    level[i]=$candidate
+    [ "$candidate" -le "$highest" ] || highest=$candidate
+    changed=true
+  done
+done
+
+# Whatever could not be levelled is on a cycle or depends on one.
+for ((i = 0; i < count; i++)); do
+  if is_open "$i" && [ -z "${level[i]}" ]; then blocked[i]=cycle; fi
+done
+
+edges=0
+for ((i = 0; i < count; i++)); do
+  for id in ${deps[i]}; do
+    find_issue "$id"
+    [ "$found" = -1 ] || edges=$((edges + 1))
+  done
+done
+echo "EDGES=$edges"
+
+for ((n = 1; n <= highest; n++)); do
+  members=''
+  for ((i = 0; i < count; i++)); do
+    [ "${level[i]}" != "$n" ] || members="$members ${ids[i]}"
+  done
+  [ -z "$members" ] || echo "LEVEL=$n$members"
+done
+
+ready=()
+waiting=()
+for ((i = 0; i < count; i++)); do
+  is_open "$i" && ! contains "$RUNNING" "${ids[i]}" || continue
+  open=''
+  for id in ${deps[i]}; do
+    contains "$MERGED" "$id" && continue
+    find_issue "$id"
+    [ "$found" = -1 ] || open="$open $id"
+  done
+  if [ -z "$open" ]; then
+    ready+=("READY=${ids[i]}")
+  else
+    waiting+=("WAITING=${ids[i]}$open")
+  fi
+done
+[ "${#ready[@]}" -eq 0 ] || printf '%s\n' "${ready[@]}"
+[ "${#waiting[@]}" -eq 0 ] || printf '%s\n' "${waiting[@]}"
+
+for ((i = 0; i < count; i++)); do
+  [ -z "${blocked[i]}" ] || echo "BLOCKED=${ids[i]} ${blocked[i]}"
+done

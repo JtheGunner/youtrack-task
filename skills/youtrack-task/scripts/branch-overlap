@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# branch-overlap — say whether a branch has to take in its base before it may be
+# merged: both sides changed the same file. Reads only; never fetches, so update
+# the base ref first.
+#
+# Usage: branch-overlap --base <ref> [--sha <commit>] [--dir <path>]
+#   --base  ref the branch will be merged into (for example origin/main)
+#   --sha   commit to ask about (default: HEAD of --dir)
+#   --dir   any directory of the repository (default: cwd)
+#
+# Output (KEY=VALUE):
+#   BEHIND=yes|no    <ref> is not an ancestor of the commit
+#   OVERLAP=yes|no   some file changed on both sides since the merge base
+#   FILE=<path>      0+ such files; a rename counts as its old and its new path.
+#                    A path with a tab, newline, quote or backslash appears
+#                    git-quoted and is not a literal path
+#   ERROR=missing-value|unknown-arg|not-in-git-repo|bad-ref|no-merge-base|
+#         diff-failed (exit 2)
+set -uo pipefail
+export LC_ALL=C   # sort and comm must agree on the order of any path
+die() { echo "ERROR=$*"; exit 2; }
+
+BASE='' SHA=HEAD DIR=.
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --base|--sha|--dir) [ $# -ge 2 ] && [ -n "$2" ] || die "missing-value: $1" ;;
+    *) die "unknown-arg: $1" ;;
+  esac
+  case "$1" in
+    --base) BASE=$2 ;;
+    --sha)  SHA=$2 ;;
+    --dir)  DIR=$2 ;;
+  esac
+  shift 2
+done
+[ -n "$BASE" ] || die "missing-value: --base"
+git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1 || die "not-in-git-repo: $DIR"
+
+resolve() { git -C "$DIR" rev-parse --verify --quiet --end-of-options "$1^{commit}"; }
+base=$(resolve "$BASE") || die "bad-ref: $BASE"
+commit=$(resolve "$SHA") || die "bad-ref: $SHA"
+forks=$(git -C "$DIR" merge-base --all "$base" "$commit") || die "no-merge-base: $BASE"
+
+# --no-renames lists both paths of a rename. The other options keep user config
+# from narrowing, hiding or escaping paths, or from failing the diff. A
+# criss-cross history has several merge bases: a change counts against any.
+changed_since_fork() { # $1 = commit ; prints the sorted paths
+  local fork
+  for fork in $forks; do
+    git -C "$DIR" -c core.quotePath=false diff --name-only --no-renames --no-relative \
+      --ignore-submodules=none -O/dev/null "$fork" "$1" -- || return 1
+  done | sort -u
+}
+on_base=$(changed_since_fork "$base") || die "diff-failed: $BASE"
+on_branch=$(changed_since_fork "$commit") || die "diff-failed: $SHA"
+
+if git -C "$DIR" merge-base --is-ancestor "$base" "$commit"; then
+  echo "BEHIND=no"
+else
+  echo "BEHIND=yes"
+fi
+
+both=$(comm -12 <(printf '%s\n' "$on_base") <(printf '%s\n' "$on_branch"))
+if [ -z "$both" ]; then
+  echo "OVERLAP=no"
+else
+  echo "OVERLAP=yes"
+  while IFS= read -r path; do echo "FILE=$path"; done <<< "$both"
+fi

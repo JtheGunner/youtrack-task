@@ -18,6 +18,8 @@ them and say so.
 - `sweep-worktrees` / `worktree prune` → skip and say so.
 - `worktree take` / `worktree remove` → print the `git worktree remove <path>` /
   `git switch <branch>` commands for the user to run.
+- `plan-order`, `branch-overlap`, `queue-state` → no dependency scheduling:
+  `all --auto-merge` follows `reference/batch.md`, dependent issues stay *blocked*.
 - `review-stamp` → still run the review gate (it needs no script), keep the
   reviewed SHA in this session only, and say that `pr` in a later session cannot
   verify it and will review again.

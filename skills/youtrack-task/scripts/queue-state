@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# queue-state — keeps the state of one queue run, so that it survives a
+# compaction and two runs in one clone never share a file.
+#
+# Usage: queue-state new                        (initial lines on stdin)
+#        queue-state add --run <id> <kind> [args...]
+#        queue-state show --run <id>
+#        queue-state list
+#
+# A run is the file <git common dir>/youtrack-task/queue/<run-id>, one entry per
+# line. `new` writes `start <UTC time>` itself, then the lines from stdin:
+# exactly one `settings MERGE=on|off DECIDE=off|ask|auto max=<n>`, at least one
+# `input`, and any other entry. `add` appends one entry:
+#   satisfied|dropped|blocked|started|merged|failed <ID>
+#   input <ID> [<PREREQUISITE-ID> ...]
+#   pr <ID> <number>
+#
+# Output (KEY=VALUE):
+#   new    RUN=<id> and FILE=<path>
+#   add    nothing
+#   show   the lines of the run, as written
+#   list   RUN=<id> CONFIRMED=<ID,...> per run, newest first. Confirmed: input
+#          IDs neither dropped nor blocked before the first `started` line
+#   ERROR=bad-arguments|bad-id|bad-number|bad-settings|duplicate-settings|
+#         missing-input|missing-settings|missing-value|not-in-git-repo|
+#         unknown-command|unknown-kind|unknown-run|write-failed (exit 2)
+set -uo pipefail
+set -f            # lines are split on whitespace; never glob them
+export LC_ALL=C   # [A-Z] means ASCII upper case only
+die() { echo "ERROR=$*"; exit 2; }
+
+ID_PATTERN='^[A-Z][A-Z0-9_]*-[0-9]+$'
+RUN_PATTERN='^[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]+$'
+SETTINGS_PATTERN='^settings MERGE=(on|off) DECIDE=(off|ask|auto) max=[1-9][0-9]*$'
+
+require_id() { [[ $1 =~ $ID_PATTERN ]] || die "bad-id: $1"; }
+
+check_entry() { # $1 = kind ; rest = its arguments
+  local kind=$1 id
+  shift
+  case "$kind" in
+    satisfied|dropped|blocked|started|merged|failed)
+      [ $# -eq 1 ] || die "bad-arguments: $kind"
+      require_id "$1" ;;
+    input)
+      [ $# -ge 1 ] || die "bad-arguments: $kind"
+      for id in "$@"; do require_id "$id"; done ;;
+    pr)
+      [ $# -eq 2 ] || die "bad-arguments: $kind"
+      require_id "$1"
+      [[ $2 =~ ^[1-9][0-9]*$ ]] || die "bad-number: $2" ;;
+    *) die "unknown-kind: $kind" ;;
+  esac
+}
+
+require_run() { # $1 = run id ; sets file
+  file=$runs/$1
+  [[ $1 =~ $RUN_PATTERN ]] && [ -f "$file" ] || die "unknown-run: $1"
+}
+
+create_run() {
+  local lines='' words settings=0 inputs=0 now
+  while read -r -a words || [ "${#words[@]}" -gt 0 ]; do
+    [ "${#words[@]}" -gt 0 ] || continue
+    if [ "${words[0]}" = settings ]; then
+      [[ "${words[*]}" =~ $SETTINGS_PATTERN ]] || die "bad-settings"
+      settings=$((settings + 1))
+    else
+      check_entry "${words[@]}"
+      [ "${words[0]}" != input ] || inputs=$((inputs + 1))
+    fi
+    lines+="${words[*]}"$'\n'
+  done
+  [ "$settings" -le 1 ] || die "duplicate-settings"
+  [ "$settings" -eq 1 ] || die "missing-settings"
+  [ "$inputs" -gt 0 ] || die "missing-input"
+
+  mkdir -p "$runs" || die "write-failed: $runs"
+  now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  # mktemp creates the file, so an existing run is never overwritten.
+  file=$(mktemp "$runs/${now//[-:]/}-XXXXXX") || die "write-failed: $runs"
+  printf 'start %s\n%s' "$now" "$lines" > "$file" || die "write-failed: $file"
+  echo "RUN=${file##*/}"
+  echo "FILE=$file"
+}
+
+confirmed_ids() { # $1 = file ; prints them comma-separated
+  awk '
+    $1 == "input" { ids[++n] = $2 }
+    $1 == "started" { started = 1 }
+    $1 == "dropped" || ($1 == "blocked" && !started) { out[$2] = 1 }
+    END {
+      for (i = 1; i <= n; i++) if (!(ids[i] in out)) { printf "%s%s", sep, ids[i]; sep = "," }
+    }' "$1"
+}
+
+list_runs() {
+  local path started
+  [ -d "$runs" ] || return 0
+  find "$runs" -type f | while IFS= read -r path; do
+    read -r _ started < "$path"
+    printf '%s %s\n' "$started" "${path##*/}"
+  done | sort -r | while read -r _ run_id; do
+    echo "RUN=$run_id CONFIRMED=$(confirmed_ids "$runs/$run_id")"
+  done
+}
+
+command=${1:-}
+[ $# -eq 0 ] || shift
+case "$command" in
+  new|add|show|list) ;;
+  *) die "unknown-command: $command" ;;
+esac
+
+common=$(git rev-parse --git-common-dir 2>/dev/null) || die "not-in-git-repo"
+common=$(cd "$common" && pwd -P) || die "not-in-git-repo" # may be relative
+runs=$common/youtrack-task/queue
+
+run=''
+if [ "$command" = add ] || [ "$command" = show ]; then
+  [ "${1:-}" = --run ] && [ -n "${2:-}" ] || die "missing-value: --run"
+  run=$2
+  shift 2
+fi
+case "$command" in
+  add)
+    [ $# -ge 1 ] || die "bad-arguments: add"
+    check_entry "$@"
+    require_run "$run"
+    echo "$*" >> "$file" || die "write-failed: $file" ;;
+  show)
+    [ $# -eq 0 ] || die "bad-arguments: show"
+    require_run "$run"
+    cat "$file" ;;
+  new)
+    [ $# -eq 0 ] || die "bad-arguments: new"
+    create_run ;;
+  list)
+    [ $# -eq 0 ] || die "bad-arguments: list"
+    list_runs ;;
+esac

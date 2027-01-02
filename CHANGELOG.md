@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.23.0 — 2027-01-02
+
+- **Dependency chains in `all --auto-merge`.** Issues linked with YouTrack's *Depend*
+  link are worked in order: a dependent issue starts only after its prerequisites are
+  merged, on top of that state. Independent issues still run in parallel. One start
+  confirmation shows the order and covers push, PR and merge; `--dry-run` prints the
+  order. Without `--auto-merge`, dependent issues stay *blocked*.
+- **PRs are merged one at a time.** When the default branch changed a file a waiting
+  branch also changed, the branch takes it in and is reviewed again, which costs an
+  extra review. Required checks are waited for at most 30 minutes. This also applies
+  to `all --decide --auto-merge` without dependencies.
+- **A failed issue stops only its dependents.** Under `--decide auto`, a PR with a
+  critical decision made by an agent is not merged, so its chain stops there. A
+  failed workspace setup or a `git fetch` that fails twice stops only that issue.
+- New scripts `plan-order`, `branch-overlap` and `queue-state` (the state of a run,
+  kept across a context compaction). Without subagent support or the scripts,
+  dependent issues stay *blocked*.
+
 ## 0.22.2 — 2027-01-02
 
 - **Docs: claude.ai setup and the *Finish setup* hint.** The README, configuration, and

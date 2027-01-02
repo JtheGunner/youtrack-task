@@ -161,6 +161,8 @@ On pickup the plugin:
 - **Common flags:** `--no-move`, `--no-writeback`, `--base ‹branch›`, `--worktree`,
   `--no-review`, `--no-confirm-branch`, `--no-confirm-pr`. All of them are in the
   [flag table](docs/usage.md#flags).
+- **Dependencies:** `all --auto-merge` works issues linked with *Depend* in order,
+  each after its prerequisites are merged ([how](docs/batch.md#-dependency-chains)).
 
 ---
 

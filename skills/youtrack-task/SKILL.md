@@ -56,7 +56,7 @@ interpreter one-liners (`python3 -c`, `node -e`) or package installs:
   or anything else. Within an explicit `all` run the **main session** may push an
   issue's own branch (plain push, never another ref) and open PRs for the whole
   batch after **one** confirmation listing them; workers and reviewers never push.
-  With `--decide` **and** `--auto-merge` that one is the start confirmation (`reference/decide.md`).
+  In a queue run (`reference/queue.md`), and with `--decide` **and** `--auto-merge`, that one is the start confirmation.
   **Never force-push.** Never delete a remote branch; local deletion is only the
   safe `git branch -d` of a merged branch by `sweep-worktrees`.
 - **No unlisted confirmation questions.** The invocation authorizes the work it
@@ -71,8 +71,8 @@ interpreter one-liners (`python3 -c`, `node -e`) or package installs:
   hook `hooks/require-review` enforces this for pushes and `gh pr create`.
 - **Merging a PR happens only in `all --auto-merge`**, by the main session, under
   the conditions in `reference/batch.md` (review `PASS` on the exact head commit,
-  required checks green, `CLEAN`, no overlap, no admin bypass). Without that
-  flag, never merge.
+  required checks green, `CLEAN`, no overlap — in a queue run an update round
+  instead, `reference/queue.md` —, no admin bypass). Without that flag, never merge.
 - **Worktree removal** (`done` cleanup, `worktree prune`) never uses
   `git worktree remove --force` and never `git branch -D`. A worktree with
   uncommitted changes is left alone and reported, not removed.
@@ -155,9 +155,12 @@ directory the skill was loaded from. Call every script by its absolute path,
 - `sweep-worktrees` — `pr` step 8, `done`, `worktree prune`: removes finished worktrees safely.
 - `worktree-detach` — `worktree take` / `remove`: frees one issue's branch from its worktree.
 - `review-stamp` — review gate and `pr`: records / checks "PASS on this exact commit".
+- `plan-order` — `all --auto-merge`: which dependent issues may start, and in what order.
+- `branch-overlap` — `all --auto-merge`: whether a branch is behind its base or shares changed files with it.
+- `queue-state` — `all --auto-merge`: the state of one queue run, kept across a compaction.
 
 All echo `KEY=VALUE` lines; contract: `reference/worktrees.md` (`review-stamp`:
-`reference/review.md`).
+`reference/review.md`; `plan-order`, `branch-overlap`, `queue-state`: their header comments).
 
 **Are the scripts on disk?** Step 0 asks first:
 `test -x <skill-dir>/scripts/read-config && echo SCRIPTS=present || echo SCRIPTS=missing`
@@ -236,7 +239,7 @@ per page. A project key the user typed (`--project KEY`) goes straight to
 | `testing` | move the issue to `testing_state` — read `reference/subcommands.md` before acting |
 | `done` | move the issue to `done_state` — read `reference/subcommands.md` before acting |
 | `worktree` | `list` / `prune` / `take` / `remove` this plugin's worktrees — read `reference/subcommands.md` before acting |
-| `all` | work through several issues in parallel with independent review — read `reference/batch.md` before acting |
+| `all` | work through several issues in parallel with independent review — read `reference/batch.md` before acting; with `--auto-merge` and `SCRIPTS=present` also read `reference/queue.md` before acting |
 
 **Every invocation, whatever the first argument, starts with step 0:** check that
 the scripts are on disk and run `<skill-dir>/scripts/read-config` (**Scripts**,
@@ -396,12 +399,10 @@ a PR or move the issue here — tell the user the branch is ready and that
 ## all
 
 `/youtrack-task all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]`
-— with `--decide` also read `reference/decide.md`; read `reference/batch.md` before acting: triage, workers, the review loop, PRs
-and merge are specified there, don't improvise. `confirm_pr` does not apply to
-`all`: its one batch confirmation is always asked, except as the table in `reference/batch.md` step 6 says. Only the main session writes
-to YouTrack, pushes and merges; workers commit locally. Issues tagged with one of
-`batch_skip_tags`, or that look like server / network / secret / data-store work,
-are never run unattended.
+— with `--decide` also read `reference/decide.md`; read `reference/batch.md` before acting: triage, workers, the review loop, PRs and merge are specified there, don't improvise.
+`confirm_pr` does not apply to `all`: its one batch confirmation is always asked, except as the table in `reference/batch.md` step 6 says.
+Only the main session writes to YouTrack, pushes and merges; workers commit locally. Issues tagged with one of
+`batch_skip_tags`, or that look like server / network / secret / data-store work, are never run unattended.
 
 ## Notes
 

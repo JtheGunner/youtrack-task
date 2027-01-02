@@ -41,8 +41,8 @@ done
 
 # 3. <skill-dir> is defined once and every script reference uses it.
 grep -qF '<skill-dir>' "$skill/SKILL.md" && ok "SKILL.md defines <skill-dir>" || bad "SKILL.md does not define <skill-dir>"
-bare=$(grep -nE '(^|[^/>])scripts/(read-config|setup-workspace|sweep-worktrees|worktree-detach|review-stamp)' \
-  "$skill/SKILL.md" "$skill/reference/batch.md" "$skill/reference/review.md" || true)
+bare=$(grep -nE '(^|[^/>])scripts/(read-config|setup-workspace|sweep-worktrees|worktree-detach|review-stamp|plan-order|branch-overlap|queue-state)' \
+  "$skill/SKILL.md" "$skill/reference/batch.md" "$skill/reference/review.md" "$skill/reference/queue.md" || true)
 [ -z "$bare" ] && ok "scripts are always called as <skill-dir>/scripts/<name>" \
   || bad "script path without <skill-dir>" "$bare"
 if grep -rn "from this skill's" "$skill/SKILL.md" "$skill/reference" >/dev/null; then
@@ -357,6 +357,67 @@ has "$skill/reference/batch.md" '`MERGE=on`' "step 6 keys on the effective merge
 has "$skill/reference/batch.md" 'every merge-eligible row' "confirmation list is right for non-eligible rows"
 has "$skill/reference/pr.md" 'Autonomous decisions' "pr adds the decisions section too"
 has "$root/docs/batch.md" 'all <ID> --decide' "docs say to resume with --decide"
+
+# 13. all --auto-merge: dependent issues are scheduled by queue.md.
+queue=$skill/reference/queue.md
+for needle in '`is required for: ' 'plan-order' 'every page' 'never from memory' 'DECIDE' '--merged' 'push, PR and merge'; do
+  has "$queue" "$needle" "queue.md says: $needle"
+done
+for f in "$skill/reference/batch.md" "$skill/SKILL.md"; do
+  has "$f" 'reference/queue.md' "$(basename "$f") points to queue.md"
+done
+# An issue that will never be merged must not stay "running".
+for needle in 'every issue this run will not merge is *needs-human*' 'protected or base branch name' \
+  'rejected push' 'failed `gh pr create`'; do
+  has "$queue" "$needle" "queue.md fails unmergeable issues: $needle"
+done
+has "$skill/reference/batch.md" 'every issue skipped or excluded here is *needs-human*' "step 6 skips count as failed in a queue run"
+# One input set for plan-order; status comments only for newly blocked issues.
+has "$queue" 'one line per issue that is ready without looking at its dependencies' "queue.md defines the input lines"
+has "$queue" 'its State is `testing_state` and' "a merged PR satisfies only an issue in testing, not a reopened one"
+has "$queue" 'a ready row has a prerequisite' "a satisfied outside prerequisite also makes it a queue run"
+has "$queue" 'only for a confirmed issue whose `BLOCKED=` line is new' "blocked comments only for new, confirmed issues"
+# The queue survives a compaction through a run file.
+for needle in '<skill-dir>/scripts/queue-state new' '<skill-dir>/scripts/queue-state add --run' \
+  '<skill-dir>/scripts/queue-state show --run' '<skill-dir>/scripts/queue-state list' 'print `RUN=<id>`' \
+  'none or more than one' 'with or without a PR' 'a worktree alone does not count' 'When in doubt, it is not running'; do
+  has "$queue" "$needle" "queue.md persists the run: $needle"
+done
+grep -qF 'unresolved dependency are never decided' "$decide" \
+  && bad "decide.md still refuses to decide every dependent issue" \
+  || ok "decide.md can decide a dependent issue"
+
+# 14. Integration: one PR at a time, an update round instead of a stale merge.
+for needle in 'one issue at a time' 'branch-overlap' 'origin/<BASE>' '30 minutes' 'first 5 minutes' \
+  '--match-head-commit' 'a second time'; do
+  has "$queue" "$needle" "queue.md integrates: $needle"
+done
+for needle in 'update round' 'merge the base named in your briefing' 'git merge origin/<branch>'; do
+  has "$root/agents/ticket-worker.md" "$needle" "ticket-worker.md knows: $needle"
+done
+grep -qF 'origin/<base>' "$root/agents/ticket-worker.md" \
+  && bad "ticket-worker.md prefixes the briefing base again (origin/origin/...)" \
+  || ok "ticket-worker.md does not prefix the briefing base again"
+# Both gh messages for "no checks", and no park while GitHub is still settling.
+for needle in '`no checks reported`' '`no required checks reported`' 'exit 8' \
+  'and `mergeStateStatus` is `CLEAN`' '`UNSTABLE`, `BLOCKED` or `UNKNOWN`' 'reviewDecision'; do
+  has "$queue" "$needle" "queue.md waits: $needle"
+done
+printf '%s' "$guards" | sed -n '/Merging a PR happens only/,/Worktree removal/p' | grep -qF 'update round' \
+  && ok "merge guardrail names the update round" || bad "SKILL.md merge guardrail does not name the update round"
+
+# 15. Gaps from the final review: stale refs, per-issue setup results, merge errors, check states.
+for needle in 'retry once' 'never run `branch-overlap` or start a worker on a stale ref' \
+  '`NOTE=git fetch origin <base> failed' "the next setup's fetch decides"; do
+  has "$queue" "$needle" "queue.md handles a failed fetch: $needle"
+done
+for needle in 'never works in the user' '`MODE=existing-branch`' '`git worktree add <path> <BRANCH>`' \
+  '`MODE=inplace`, `ERROR=`, anything else' 'for this issue only; the run goes on'; do
+  has "$queue" "$needle" "queue.md decides each setup result: $needle"
+done
+has "$skill/reference/batch.md" 'A queue run is exempt from this stop' "batch.md does not stop a queue run on one setup"
+has "$queue" '`gh pr merge` fails for any other reason' "queue.md handles any other merge failure"
+has "$skill/reference/batch.md" 'skipped or neutral' "step 7 counts a skipped or neutral check as passing"
 
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"

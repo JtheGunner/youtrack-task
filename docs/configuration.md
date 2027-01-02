@@ -137,7 +137,8 @@ read the file.
 | ⚙️ | State names, list query, prefix map, branch-name and PR confirmation, superpowers / review / worktree settings | Defaults in the skill; overrides in `~/.config/youtrack-task/config.toml` | ✅ defaults only |
 | ⚙️ | Extra reviewer commands (`reviewer_commands`; per project: `.youtrack-task/reviewer-commands`, read from the base branch) | `~/.config/youtrack-task/config.toml`; the project file in the repository | ✅ defaults only |
 | ⚙️ | `all` settings (`batch_query`, `batch_max_parallel`, `batch_skip_tags`; review rounds via `review_rounds`) | Defaults in the skill; overrides in `~/.config/youtrack-task/config.toml` | ✅ defaults only |
-| 🧩 | The skill and its bundled `scripts/` (workspace setup, worktree sweep/detach, review stamp). `SKILL.md` holds the guardrails and the primary flow; each sub-command's detail sits in `reference/` and is read only when that command runs | `skills/youtrack-task/` | ✅ |
+| 🧩 | The skill and its bundled `scripts/` (workspace setup, worktree sweep/detach, review stamp, dependency order, branch overlap, queue state). `SKILL.md` holds the guardrails and the primary flow; each sub-command's detail sits in `reference/` and is read only when that command runs | `skills/youtrack-task/` | ✅ |
+| 🔗 | State of a dependency queue run (`all --auto-merge`), one file per run | `<git-common-dir>/youtrack-task/queue/` in your clone | 🚫 |
 | 🤖 | Review agent (`ticket-reviewer`, used by every flow), `all` worker (`ticket-worker`) and the guard hook | `agents/`, `hooks/guard-subagent` (plugin install only) | ✅ |
 | 🎨 | Logo (`logo.svg` source, transparent `logo.png` export used in the header) | `assets/` | ✅ |
 | 📦 | Marketplace upload ZIP (built, not committed) | `dist/agensi/youtrack-task.zip` via `tools/package-agensi` | 🚫 |

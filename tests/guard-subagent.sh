@@ -436,6 +436,7 @@ t 0 $W "git reset --soft HEAD~1"
 t 0 $W "git reset HEAD file.txt"
 t 0 $W "git restore file.txt"
 t 0 $W "git merge main"
+t 0 $W "git merge origin/main"   # update round of a queue run
 t 0 $W "git worktree add /r/wt2 -b x"
 t 0 $W "git worktree list"
 t 0 $W "git worktree remove /r/wt"

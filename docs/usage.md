@@ -176,8 +176,8 @@ cd ~/projects/admin-dashboard-vue && claude
 > [!IMPORTANT]
 > `pr` is the only command that pushes. The exception is `all`, whose main session
 > pushes the branches of reviewed issues after one confirmation. With `all --decide
-> --auto-merge` that confirmation is the one at the start, see
-> [Batch](batch.md#-let-open-points-be-decided---decide).
+> --auto-merge`, and in a [dependency queue](batch.md#-dependency-chains), that
+> confirmation is the one at the start.
 
 **What `pr` does and does not do**
 
@@ -188,7 +188,8 @@ cd ~/projects/admin-dashboard-vue && claude
   then shows the diffstat.
 - Needs the [`gh` CLI](https://cli.github.com/).
 - Never force-pushes and never deletes remote branches. It merges only under
-  `all --auto-merge`.
+  `all --auto-merge`, which also works linked issues in
+  [dependency order](batch.md#-dependency-chains).
 
 **Languages**
 

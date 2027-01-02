@@ -21,6 +21,9 @@ One command instead of briefing the agent by hand. Back to the
 | 4 | 📊 **Report and PRs** | A table with verdicts, files touched and overlap warnings. After one more confirmation the main session pushes and opens the PRs; the issues move to Testing. |
 | 5 | 🔀 **Merge** | Never, unless you pass `--auto-merge`. |
 
+With `--auto-merge`, linked issues run in order and each PR is merged as soon as
+it is ready, see [Dependency chains](#-dependency-chains).
+
 ## Phase details
 
 ### 1. Triage
@@ -32,6 +35,8 @@ One command instead of briefing the agent by hand. Back to the
   criteria, have open questions, are of architectural size, or touch servers /
   network / secrets / data stores. [`--decide`](#-let-open-points-be-decided---decide)
   changes that for the first three; the rest stays.
+- An issue that depends on an unresolved issue is *blocked*. With `--auto-merge`
+  it can run after that issue, see [Dependency chains](#-dependency-chains).
 
 ### 2. Work
 
@@ -63,7 +68,8 @@ With `--auto-merge`, the run merges only PRs *it created* that meet all of these
 - the head commit is exactly the one the reviewer passed
 - at least one required check exists and all checks are green
 - the PR is `CLEAN`
-- no file overlaps with another issue of the run
+- no file overlaps with another issue of the run (a
+  [dependency queue](#-dependency-chains) updates the branch instead)
 
 PRs are merged one by one, re-checking each time. The run never uses admin bypass,
 never deletes remote branches, and leaves a PR open if the host refuses.
@@ -77,6 +83,76 @@ With `--decide`, an issue must also be merge-eligible, see below.
 > repositories with branch protection (required checks / reviews) and a token that
 > cannot force-push. Those server-side rules, not the plugin, are the real safety
 > net.
+
+---
+
+## 🔗 Dependency chains
+
+With `--auto-merge`, `all` can work issues that build on each other. A dependent
+issue starts only after its prerequisites are merged, on top of that state.
+
+```text
+ PROJ-1 ──merged──▶ PROJ-2 ──merged──▶ PROJ-4      one chain
+    └─────merged──▶ PROJ-3                         PROJ-2 and PROJ-3 can run at once
+```
+
+### When it applies
+
+| Run | Dependent issues |
+|-----|------------------|
+| without `--auto-merge` | stay *blocked* |
+| `--auto-merge`, a ready issue has a prerequisite | worked in order by the queue |
+| `--auto-merge --decide`, linked or not | every issue goes through the queue |
+| `--auto-merge`, no prerequisites and no `--decide` | nothing to order: the normal flow |
+| without subagent support or the bundled `scripts/` | stay *blocked* |
+
+- **Only YouTrack's *Depend* link counts** (*depends on* / *is required for*).
+  *Relates*, subtasks and text in the description do not order anything.
+- A prerequisite outside the run is satisfied when it is resolved, or it is in
+  *Testing* and a merged PR into the default branch has its ID in the branch
+  name. A reopened issue with an old merged PR does not count. Otherwise the
+  issue waiting for it is *blocked*.
+- A dependency cycle blocks its issues and everything that depends on them.
+
+### The run
+
+1. **One question.** The start confirmation shows the order and covers push, PR
+   and merge. **You see no diff before the push.** You can drop issues.
+   `--dry-run` prints the order and stops. "No further input" assumes that the
+   session may run `git push`, `gh pr create` and `gh pr merge` without a
+   permission prompt.
+2. **Work.** Issues whose prerequisites are merged run in parallel, up to `--max`.
+3. **Integrate, one issue at a time.** An issue that passed review is pushed,
+   waits for its required checks and is merged. Then its dependents start.
+
+| Step | What to expect |
+|------|----------------|
+| 🔁 Update round | If the default branch changed a file the issue's branch also changed, the branch takes it in, runs the tests and gets a **new review**. This costs an extra review. Once the PR exists, one more such round is allowed, also when GitHub reports the branch as behind or conflicting. |
+| ⏳ Check wait | At most **30 minutes** for the required checks (again after an update round). A PR without any required check is not merged. |
+| 💾 Restart safety | Each run keeps its state under `.git/youtrack-task/queue/`, so it survives a context compaction. |
+
+### What stops a chain
+
+An issue the run will not merge is reported as *needs-human*. **Only the issues
+that depend on it become *blocked***; independent ones go on. Typical causes:
+
+- the worker stops with a question, or the review does not pass
+- a check fails or is still pending after 30 minutes, there is no required check,
+  or the host asks for a review or refuses the merge
+- the branch already had a PR before the run (it is reviewed, not merged)
+- with `--decide`, the issue is not [merge-eligible](#together-with---auto-merge):
+  under `auto`, **a critical decision made by an agent is never merged**, and
+  neither are derived criteria
+
+Opened PRs stay open. To continue, get the stopped issue's PR merged, then run
+`all --auto-merge` again. An issue stopped after its work started but before it had a
+PR is *In Progress*, so a plain rerun skips it: see
+[Troubleshooting](troubleshooting.md#-batch-all).
+
+> [!TIP]
+> For a long chain prefer `--decide ask` over `--decide auto`: you make the
+> critical decisions at the start, so they do not stop the chain at its first link.
+> In a repository without required checks, every chain stops at its first link.
 
 ---
 
