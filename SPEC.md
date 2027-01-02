@@ -277,6 +277,16 @@ for the follow-up run is printed under the table and in the final report. Droppe
 rows are not refilled. Once an issue is `PASS`, *needs-human* or *blocked*, the main
 session keeps only a short record of it and does not quote its reports again.
 
+`--decide [ask|auto]` (contract: `reference/decide.md`) adds a read-only
+`ticket-decider` per issue that lacks criteria, has open questions or is of
+architectural size. Decisions are technical, critical or forbidden; `ask` puts the
+critical ones to the user in the start confirmation, `auto` takes the smallest
+reversible option; forbidden ones are never taken. They are recorded on the issue
+before the worker starts and are part of the review requirements. With
+`--auto-merge` the start confirmation also covers push, PR and merge, and only
+issues without an unchecked critical decision or derived criteria are merged.
+Refused with `--no-review`, `review_before_pr = never` or without subagent support.
+
 #### Context use of the main session
 
 Measured on 2027-01-02 from the local transcripts of four real `all` runs (plugin
@@ -305,16 +315,6 @@ Measured on 2027-01-02 from the local transcripts of four real `all` runs (plugi
   compactions. The default stays 10.
 - **Limits.** All runs predate the condensed reports of 0.24.0. A model with a
   smaller context window compacts earlier.
-
-`--decide [ask|auto]` (contract: `reference/decide.md`) adds a read-only
-`ticket-decider` per issue that lacks criteria, has open questions or is of
-architectural size. Decisions are technical, critical or forbidden; `ask` puts the
-critical ones to the user in the start confirmation, `auto` takes the smallest
-reversible option; forbidden ones are never taken. They are recorded on the issue
-before the worker starts and are part of the review requirements. With
-`--auto-merge` the start confirmation also covers push, PR and merge, and only
-issues without an unchecked critical decision or derived criteria are merged.
-Refused with `--no-review`, `review_before_pr = never` or without subagent support.
 
 #### Dependency queue (`all --auto-merge`)
 
