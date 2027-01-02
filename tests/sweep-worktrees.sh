@@ -161,6 +161,32 @@ run "$r/.worktrees/T-12-a" --dry-run
 [ "$rc" = 0 ] && hasre '^KEPT_CURRENT=.*T-12-a' && has "DONE=0"
 check "--dry-run from the current worktree: KEPT_CURRENT, not counted as removed" $?
 
+# --- 10e. the git directory lives outside the checkout ------------------------------
+# --separate-git-dir; with core.worktree set it is the layout of a submodule.
+for layout in separate submodule; do
+  r=$tmp/$layout-co
+  git init -q -b main --separate-git-dir="$tmp/$layout.git" "$r"
+  [ "$layout" = submodule ] && git -C "$r" config core.worktree "$r"
+  git -C "$r" commit -q --allow-empty -m first
+  mk_wt "$r" fix/T-13-a T-13-a merged; state fix/T-13-a MERGED
+  mk_wt "$r" fix/T-13-b T-13-b merged; state fix/T-13-b OPEN
+  run "$r" --dry-run
+  [ "$rc" = 0 ] && hasre '^REMOVED=.*T-13-a' && has "DONE=1"
+  check "$layout git dir: found from the main checkout" $?
+  run "$r/.worktrees/T-13-b"
+  [ "$rc" = 0 ] && hasre '^REMOVED=.*T-13-a' && has "DONE=1" && [ ! -e "$r/.worktrees/T-13-a" ]
+  check "$layout git dir: found from inside a worktree" $?
+done
+
+# --- 10f. the merged branch is deleted whatever HEAD the caller has -----------------
+r=$tmp/head; mk_repo "$r"
+mk_wt "$r" fix/T-14-b T-14-b; state fix/T-14-b OPEN
+git -C "$r" commit -q --allow-empty -m "main moves on"
+mk_wt "$r" fix/T-14-a T-14-a merged; state fix/T-14-a MERGED
+run "$r/.worktrees/T-14-b"
+[ "$rc" = 0 ] && hasre '^REMOVED=.*T-14-a' && ! branch_exists "$r" fix/T-14-a
+check "from an older worktree: the merged branch is still deleted" $?
+
 # --- 11. safety by construction: no --force, no branch -D ---------------------------
 out=$(grep -vE '^[[:space:]]*#' "$script" | grep -nE -- '--force|branch +-D|push'); [ -z "$out" ]; rc=$?
 check "script never uses --force, git branch -D or push" $rc

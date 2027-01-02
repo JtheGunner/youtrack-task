@@ -29,13 +29,12 @@ done
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "not-in-git-repo"
 [ -n "$ID" ] || [ -n "$WT" ] || die "need --id or --dir"
 
-# The main checkout is always the first entry; --show-toplevel is the checkout
-# this script was started in, which may be one of the worktrees.
-MAIN_ROOT=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
-CURRENT_ROOT=$(git rev-parse --show-toplevel)
 # One parser for the config file: read-config (it ignores [table] sections).
 READ_CONFIG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/read-config"
 WT_DIR=$("$READ_CONFIG" worktree_dir) || { echo "ERROR=read-config-failed"; exit 2; }
+ROOTS=$("$(dirname "$READ_CONFIG")/main-checkout" "$WT_DIR") || { echo "$ROOTS"; exit 2; }
+MAIN_ROOT=$(printf '%s\n' "$ROOTS" | sed -n 's/^MAIN=//p')
+CURRENT_ROOT=$(printf '%s\n' "$ROOTS" | sed -n 's/^CURRENT=//p')
 
 # resolve the worktree + its branch
 BR=

@@ -51,6 +51,7 @@ youtrack-task/
 │       │   ├── read-config       # step 0 of every invocation: resolve config.toml + defaults as KEY=VALUE; `read-config <key>` prints one value (the only config parser: scripts and hooks call it)
 │       │   ├── setup-workspace   # step 4: worktree-vs-in-place decision + create + bootstrap
 │       │   ├── sweep-worktrees   # pr / done / prune: remove finished worktrees safely
+│       │   ├── main-checkout     # used by sweep / detach: main and current checkout
 │       │   ├── worktree-detach   # worktree take|remove: free one issue's branch
 │       │   ├── review-stamp      # review gate: write|check "PASS on this exact commit"
 │       │   ├── plan-order        # `all --auto-merge`: which dependent issues may start, and in what order

@@ -141,8 +141,10 @@ removes **automatically**, without asking, every plugin worktree under
   shell. A sweep from the main checkout removes it.
 
 `sweep-worktrees` and `worktree-detach` give the same result from any directory of
-the repo: both take `<worktree_dir>` from the main checkout (the first entry of
-`git worktree list`). `worktree-detach` refuses the worktree it was started in
+the repo: both take `<worktree_dir>` from the main checkout, which
+`scripts/main-checkout` resolves (also for a submodule or a
+`--separate-git-dir` repository; where git records no path back, from the
+location of the plugin worktree, else `ERROR=cannot-resolve-main-checkout`). `worktree-detach` refuses the worktree it was started in
 (`ERROR=that-is-the-current-worktree`); its `--switch` switches the checkout it
 was started in.
 
