@@ -25,7 +25,13 @@ keeps its normal meaning (`--decide PROJ-1` is `ask` for `PROJ-1`).
 
 - When the class is unclear, the higher one applies.
 - An issue that needs a forbidden decision is *needs-human*.
-- Issues with a `batch_skip_tags` tag or an unresolved dependency are never decided.
+- Issues with a `batch_skip_tags` tag are never decided.
+- An issue with an unresolved dependency:
+
+| Run | It is decided |
+| --- | --- |
+| `MERGE=on` and `SCRIPTS=present` | when every unresolved prerequisite is a candidate of this run or satisfied (`reference/queue.md`, "Dependencies"); before the start confirmation, like any other |
+| every other | never |
 
 ## Decider
 
@@ -58,7 +64,8 @@ critical decisions.
 ## Start confirmation
 
 It replaces the batch confirmation of `reference/batch.md` step 1; there is still
-only one question.
+only one question. In a queue run that question also has the content of
+`reference/queue.md` ("Start confirmation").
 
 | `DECIDE` | The one question |
 | --- | --- |

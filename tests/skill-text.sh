@@ -41,8 +41,8 @@ done
 
 # 3. <skill-dir> is defined once and every script reference uses it.
 grep -qF '<skill-dir>' "$skill/SKILL.md" && ok "SKILL.md defines <skill-dir>" || bad "SKILL.md does not define <skill-dir>"
-bare=$(grep -nE '(^|[^/>])scripts/(read-config|setup-workspace|sweep-worktrees|worktree-detach|review-stamp)' \
-  "$skill/SKILL.md" "$skill/reference/batch.md" "$skill/reference/review.md" || true)
+bare=$(grep -nE '(^|[^/>])scripts/(read-config|setup-workspace|sweep-worktrees|worktree-detach|review-stamp|plan-order|branch-overlap)' \
+  "$skill/SKILL.md" "$skill/reference/batch.md" "$skill/reference/review.md" "$skill/reference/queue.md" || true)
 [ -z "$bare" ] && ok "scripts are always called as <skill-dir>/scripts/<name>" \
   || bad "script path without <skill-dir>" "$bare"
 if grep -rn "from this skill's" "$skill/SKILL.md" "$skill/reference" >/dev/null; then
@@ -357,6 +357,18 @@ has "$skill/reference/batch.md" '`MERGE=on`' "step 6 keys on the effective merge
 has "$skill/reference/batch.md" 'every merge-eligible row' "confirmation list is right for non-eligible rows"
 has "$skill/reference/pr.md" 'Autonomous decisions' "pr adds the decisions section too"
 has "$root/docs/batch.md" 'all <ID> --decide' "docs say to resume with --decide"
+
+# 13. all --auto-merge: dependent issues are scheduled by queue.md.
+queue=$skill/reference/queue.md
+for needle in '`is required for: ' 'plan-order' 'every page' 'never from memory' 'DECIDE' '--merged' 'push, PR and merge'; do
+  has "$queue" "$needle" "queue.md says: $needle"
+done
+for f in "$skill/reference/batch.md" "$skill/SKILL.md"; do
+  has "$f" 'reference/queue.md' "$(basename "$f") points to queue.md"
+done
+grep -qF 'unresolved dependency are never decided' "$decide" \
+  && bad "decide.md still refuses to decide every dependent issue" \
+  || ok "decide.md can decide a dependent issue"
 
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"
