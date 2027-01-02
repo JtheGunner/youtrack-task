@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.22.2 — 2027-01-02
+
+- **Docs: claude.ai setup and the *Finish setup* hint.** The README, configuration, and
+  troubleshooting docs now explain how to connect YouTrack as a manual connector on
+  claude.ai (since `.mcp.json` environment variables are not available there), why a
+  *Finish setup* hint can remain, and how to handle self-hosted servers and OAuth
+  registration (YOU-49).
+- **Repo: social preview image and GitHub Sponsors button.** Added the 1280×640 social
+  preview (`assets/social-preview.svg` and `assets/social-preview.png`, listed in
+  `SPEC.md`, YOU-47) and `.github/FUNDING.yml` to enable the GitHub Sponsor button
+  (YOU-48).
+
 ## 0.22.1 — 2026-12-02
 
 - **Fix: the review-gate hook blocked a push because of a redirection.**
