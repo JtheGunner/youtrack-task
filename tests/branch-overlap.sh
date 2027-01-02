@@ -111,7 +111,65 @@ OVERLAP=yes
 FILE=a
 FILE=sub/über uns.txt'
 
-# --- 9. errors -------------------------------------------------------------------
+# --- 9. a submodule pointer moved on both sides, hidden by git config ------------
+# bump <repo> <digit> : commit the gitlink "sub" at a fake commit id
+bump() {
+  git -C "$1" update-index --add --cacheinfo "160000,$(printf "%040d" "$2"),sub"
+  git -C "$1" commit -q --allow-empty -m "sub $2"
+}
+# mk_submodule_repo <dir> [ignore] : both sides move "sub"
+mk_submodule_repo() {
+  git init -q -b main "$1"
+  printf '[submodule "sub"]\n\tpath = sub\n\turl = ./sub\n' > "$1/.gitmodules"
+  [ -z "${2:-}" ] || printf '\tignore = %s\n' "$2" >> "$1/.gitmodules"
+  git -C "$1" add .gitmodules
+  bump "$1" 1
+  git -C "$1" checkout -q -b feat; bump "$1" 2
+  git -C "$1" checkout -q main;    bump "$1" 3
+  git -C "$1" checkout -q feat
+}
+r=$tmp/submodule-config; mk_submodule_repo "$r"; git -C "$r" config diff.ignoreSubmodules all
+run "$r" --base main
+check "diff.ignoreSubmodules=all does not hide a gitlink" 0 'BEHIND=yes
+OVERLAP=yes
+FILE=sub'
+
+r=$tmp/submodule-gitmodules; mk_submodule_repo "$r" all
+run "$r" --base main
+check "submodule.<name>.ignore=all does not hide a gitlink" 0 'BEHIND=yes
+OVERLAP=yes
+FILE=sub'
+
+# --- 10. a broken diff.orderFile -------------------------------------------------
+r=$tmp/order; mk_repo "$r"; on_main "$r" put "$r" a changed
+git -C "$r" config diff.orderFile "$tmp/no-such-order-file"
+run "$r" --base main
+check "missing diff.orderFile" 0 'BEHIND=yes
+OVERLAP=yes
+FILE=a'
+
+# --- 11. criss-cross: two merge bases, each side reverted the other's hunk -------
+r=$tmp/criss; git init -q -b main "$r"
+# lines <first> <last> : write a with these two lines around a stable middle
+lines() { printf '%s\n2\n3\n4\n5\n6\n7\n%s\n' "$1" "$2" > "$r/a"; }
+commit_a() { lines "$1" "$2"; git -C "$r" add a; git -C "$r" commit -q -m "$1 $2"; }
+commit_a top bottom
+git -C "$r" checkout -q -b feat
+commit_a top BOTTOM; feat_change=$(git -C "$r" rev-parse HEAD)
+git -C "$r" checkout -q main
+commit_a TOP bottom; main_change=$(git -C "$r" rev-parse HEAD)
+git -C "$r" merge -q -m "take feat" "$feat_change" >/dev/null
+commit_a TOP bottom
+git -C "$r" checkout -q feat
+git -C "$r" merge -q -m "take main" "$main_change" >/dev/null
+commit_a top BOTTOM
+[ "$(git -C "$r" merge-base --all main feat | grep -c .)" = 2 ] || { echo "FAIL criss-cross setup"; fail=1; }
+run "$r" --base main
+check "criss-cross history uses every merge base" 0 'BEHIND=yes
+OVERLAP=yes
+FILE=a'
+
+# --- 12. errors ------------------------------------------------------------------
 r=$tmp/errors; mk_repo "$r"
 run "$r" --base nope
 check "unknown base ref" 2 'ERROR=bad-ref: nope'
