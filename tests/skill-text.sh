@@ -432,10 +432,21 @@ for needle in 'by `LEVEL=`' 'only the selected input lines' 'no comment' 'not in
   has "$queue" "$needle" "queue.md limits a queue run: $needle"
 done
 for f in "$skill/SKILL.md" "$root/config.example.toml" "$root/SPEC.md" "$root/docs/configuration.md"; do
-  grep -E 'batch_max_issues' "$f" | grep -qF '10' && grep -qiF 'unmeasured' "$f" \
-    && ok "$(basename "$f") documents batch_max_issues = 10 as unmeasured" \
-    || bad "$(basename "$f") lacks batch_max_issues with default 10, marked unmeasured"
+  grep -E 'batch_max_issues' "$f" | grep -qF '10' \
+    && ok "$(basename "$f") documents batch_max_issues = 10" \
+    || bad "$(basename "$f") lacks batch_max_issues with default 10"
 done
+# The default rests on a measurement, recorded in SPEC.md.
+for f in "$skill/SKILL.md" "$root/config.example.toml" "$root/SPEC.md" "$root/docs/configuration.md" \
+  "$root/docs/batch.md" "$root/docs/troubleshooting.md"; do
+  if grep -E 'batch_max_issues|default `10`' "$f" | grep -qiE 'unmeasured|provisional'; then
+    bad "$(basename "$f") still calls the batch_max_issues default unmeasured"
+  else
+    ok "$(basename "$f") does not call the default unmeasured"
+  fi
+done
+has "$root/SPEC.md" '#### Context use of the main session' "SPEC.md records the context measurement"
+has "$root/SPEC.md" 'at most one compaction' "SPEC.md states the criterion for the default"
 
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"

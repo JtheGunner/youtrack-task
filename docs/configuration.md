@@ -68,7 +68,7 @@ names are configurable.
 |-----|---------|---------|
 | `batch_query` | `for: me #Unresolved sort by: updated desc` | Candidates when no IDs are given. The repo's `project:` clause is added unless the query has its own. |
 | `batch_max_parallel` | `3` | Parallel workers. |
-| `batch_max_issues` | `10` | Hard limit of issues per run, an integer of 1 or more; anything else stops the run. There is no "unlimited" value. The rest is [deferred](batch.md#-limit-per-run). The default is provisional and unmeasured. |
+| `batch_max_issues` | `10` | Hard limit of issues per run, an integer of 1 or more; anything else stops the run. There is no "unlimited" value. The rest is [deferred](batch.md#-limit-per-run). The default of `10` keeps a run without added tasks at about one compaction of the session. |
 | `batch_skip_tags` | `["manual"]` | Issues with one of these tags are never worked on by `all`. |
 
 Flags override config for one run. See [Usage](./usage.md#flags) for the flag list.
