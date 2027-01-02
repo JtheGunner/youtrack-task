@@ -102,6 +102,7 @@ expect "default review_gate_hook"              "REVIEW_GATE_HOOK=off"
 expect "default worktree_dir"                  "WORKTREE_DIR=.worktrees"
 expect "default worktree_link"                 "WORKTREE_LINK=.env"
 expect "default batch_max_parallel"            "BATCH_MAX_PARALLEL=3"
+expect "default batch_max_issues"              "BATCH_MAX_ISSUES=10"
 expect "default batch_skip_tags"               "BATCH_SKIP_TAGS=manual"
 
 cat > "$tmp/all-keys.toml" <<'EOF'
@@ -115,6 +116,7 @@ review_gate_hook = "on"
 worktree_dir = ".trees"
 worktree_link = [".env", ".env.local", "config/secrets.php"]   # linked, not copied
 batch_max_parallel = 5
+batch_max_issues = 25
 EOF
 run "$tmp/all-keys.toml"
 expect "set in_progress_state (with a space)"  "IN_PROGRESS_STATE=Doing"
@@ -127,9 +129,10 @@ expect "set review_gate_hook"                  "REVIEW_GATE_HOOK=on"
 expect "set worktree_dir"                      "WORKTREE_DIR=.trees"
 expect "list with several entries + comment"  "WORKTREE_LINK=.env .env.local config/secrets.php"
 expect "set batch_max_parallel (bare number)"  "BATCH_MAX_PARALLEL=5"
+expect "set batch_max_issues (bare number)"    "BATCH_MAX_ISSUES=25"
 
 # Same-named keys in a [table] must not leak for any of the new keys.
-printf '[type_prefix]\nin_progress_state = "X"\ntesting_state = "X"\ndone_state = "X"\nworktree_dir = "x"\nworktree_link = ["x"]\nbatch_max_parallel = 9\n' > "$tmp/table-all.toml"
+printf '[type_prefix]\nin_progress_state = "X"\ntesting_state = "X"\ndone_state = "X"\nworktree_dir = "x"\nworktree_link = ["x"]\nbatch_max_parallel = 9\nbatch_max_issues = 99\n' > "$tmp/table-all.toml"
 run "$tmp/table-all.toml"
 expect "[table] in_progress_state does not leak" "IN_PROGRESS_STATE=In Progress"
 expect "[table] testing_state does not leak"     "TESTING_STATE=Testing"
@@ -137,6 +140,15 @@ expect "[table] done_state does not leak"        "DONE_STATE=Done"
 expect "[table] worktree_dir does not leak"      "WORKTREE_DIR=.worktrees"
 expect "[table] worktree_link does not leak"     "WORKTREE_LINK=.env"
 expect "[table] batch_max_parallel does not leak" "BATCH_MAX_PARALLEL=3"
+expect "[table] batch_max_issues does not leak"   "BATCH_MAX_ISSUES=10"
+
+# An invalid value is passed through unchanged: `all` refuses it (reference/batch.md),
+# so read-config must not replace it with the default.
+for bad in 0 -1 1.5 ten; do
+  printf 'batch_max_issues = %s\n' "$bad" > "$tmp/bad-cap.toml"
+  run "$tmp/bad-cap.toml"
+  expect "invalid batch_max_issues $bad is passed through" "BATCH_MAX_ISSUES=$bad"
+done
 
 # --- reviewer_commands: whole commands (spaces and commas inside), joined with ";" -----
 run "$tmp/missing.toml"

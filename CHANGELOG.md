@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.24.0 — 2027-01-02
+
+- **Limit of issues per `all` run.** The new config key `batch_max_issues` (default
+  `10`, provisional and unmeasured) caps how many issues one run works on. Further
+  ready issues are shown as `deferred`, with the command for the follow-up run.
+  Before, a run had no limit. A value that is not an integer of 1 or more stops the
+  run before triage.
+- **Finished issues are condensed.** Once an issue is `PASS`, *needs-human* or
+  *blocked*, the main session keeps a short record instead of the worker and
+  reviewer reports.
+
 ## 0.23.0 — 2027-01-02
 
 - **Dependency chains in `all --auto-merge`.** Issues linked with YouTrack's *Depend*

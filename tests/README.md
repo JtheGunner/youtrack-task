@@ -214,3 +214,10 @@ Use a throwaway or low-stakes issue.
 | 157 | `tests/plan-order.sh`, `tests/branch-overlap.sh`, `tests/queue-state.sh` | every case prints `ok`; exit 0 |
 | 158 | `all --auto-merge` with a chain while `origin` cannot be fetched at a setup | one retry; then the issue is *needs-human*; no `branch-overlap`, no worker; its dependents *blocked* |
 | 159 | `all --auto-merge` where one issue has a local branch without a worktree, and another's worktree path already exists | the first gets a worktree on that branch and is resumed; the second is *needs-human*; the run goes on |
+| 160 | `batch_max_issues = 2`, `all` with four ready IDs (also `--dry-run`) | the first two in the named order are *ready*, the other two `deferred` with `batch_max_issues (2)`; `/youtrack-task all <deferred IDs>` under the table, with the run's flags and without `--dry-run`; no extra question, no YouTrack write for the deferred ones; both repeated in the final report |
+| 161 | same, drop one issue at the confirmation | no deferred issue moves up |
+| 162 | `batch_max_issues = 0`, `-1`, `1.5`, `ten` | `all` stops before triage and names the key; nothing searched or written |
+| 163 | `batch_max_issues = 1`, `all` without subagent support and with `--decide ask` | one issue runs; `ready (decide)` rows count and are `deferred` like *ready* ones |
+| 164 | `batch_max_issues = 2`, `all --auto-merge` with `A` → `B` named as `B C A` | `C` and `A` (level 1) are selected, `B` is `deferred`; the order and the run file contain only `C` and `A` |
+| 165 | a run with several finished issues | later messages carry a short record per finished issue; reports and `PLAN` are not quoted again; an update round reads the issue again |
+| 166 | `tests/read-config.sh`, `tests/skill-text.sh` (limit per run) | every case prints `ok`; exit 0 |

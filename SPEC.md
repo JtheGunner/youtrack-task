@@ -265,6 +265,17 @@ that sees only the issue and the diff) → report with overlap warnings → PRs 
 them → merge **only** with `--auto-merge`. With `--auto-merge`, dependent issues or
 `--decide` turn this into the *dependency queue* below.
 
+**Limit per run.** `batch_max_issues` (default 10, provisional and unmeasured) caps
+the issues one run works on, whatever the flags, and with explicit IDs or without
+subagents too. A value that is not an integer of 1 or more stops the run before
+triage. After all verdicts and before the confirmation, the first N *ready* /
+`ready (decide)` issues in candidate order run (a queue run selects by `plan-order`
+level, then candidate order, and plans again with only those); the rest get the
+verdict `deferred`, reason `batch_max_issues (N)`, no YouTrack write, and the command
+for the follow-up run is printed under the table and in the final report. Dropped
+rows are not refilled. Once an issue is `PASS`, *needs-human* or *blocked*, the main
+session keeps only a short record of it and does not quote its reports again.
+
 `--decide [ask|auto]` (contract: `reference/decide.md`) adds a read-only
 `ticket-decider` per issue that lacks criteria, has open questions or is of
 architectural size. Decisions are technical, critical or forbidden; `ask` puts the
@@ -637,6 +648,7 @@ the user.
 # local_plan_copy   = "auto"          # auto | always | never
 # batch_query         = "for: me #Unresolved sort by: updated desc"  # `all` candidates; `project: {KEY}` of the repo is added unless the query has a `project:` clause
 # batch_max_parallel  = 3             # parallel workers in `all`
+# batch_max_issues    = 10            # hard limit of issues per `all` run (integer >= 1); provisional default, unmeasured
 # batch_skip_tags     = ["manual"]    # `all` never runs issues with these tags
 # batch_review_rounds = 2             # deprecated alias of review_rounds
 #

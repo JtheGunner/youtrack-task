@@ -53,8 +53,9 @@ is dispatched; step 3 follows the deciders.
    without looking at its dependencies (*ready* or `ready (decide)`): its ID, then
    its prerequisite IDs. This is the only definition. Every `plan-order` call of
    the run gets all of them, also those it blocks and those dropped, merged or
-   failed later. The CSV value has commas only, no whitespace or newlines; leave
-   the flag out when nothing is satisfied.
+   failed later. The one exception is step 5: once issues are deferred, the input
+   lines are those of the selected issues. The CSV value has commas only, no
+   whitespace or newlines; leave the flag out when nothing is satisfied.
 
    ```bash
    <skill-dir>/scripts/plan-order --satisfied PROJ-1,PROJ-2 <<'ISSUES'
@@ -73,7 +74,17 @@ is dispatched; step 3 follows the deciders.
    | `ERROR=` | stop the run and show the line |
    | every other ready row | unchanged |
 
-5. **Earlier PR.** For each row still ready, take its branch (an existing one:
+5. **Limit per run** (`reference/batch.md` step 1). With more rows still ready than
+   `BATCH_MAX_ISSUES`, select that many by `LEVEL=` of the output: level 1 first,
+   candidate order within a level. A prerequisite has a lower level than its
+   dependents, so it is selected before them. Every other ready row is
+   `deferred`. Then run `plan-order` again with only the selected input lines; its
+   `LEVEL=` lines are the order of this run. A deferred issue is not in the run
+   file, gets no comment and is never *needs-human* or `--failed`. A row that was
+   *blocked* stays *blocked* in the table. Which flow applies ("When the queue
+   applies") does not change with the selection.
+
+6. **Earlier PR.** For each row still ready, take its branch (an existing one:
    `git branch --list '*<ID>-*'`, else the name per `reference/branching.md`) and
    run `gh pr list --head <BRANCH> --state all`. Any PR → the issue is still
    worked and reviewed, but the table and the confirmation name it as *will not be
@@ -86,7 +97,8 @@ One question, instead of the batch confirmation of `reference/batch.md` step 1.
 It contains:
 
 - the order: the `LEVEL=` lines, and for each issue what it waits for (issues of
-  one level can run at once);
+  one level can run at once). Deferred issues are not part of the order or of this
+  question;
 - the words that it covers **push, PR and merge** and that no diff is shown
   before pushing;
 - the *will not be merged* issues. With `DECIDE=auto` these include every issue
@@ -99,8 +111,8 @@ It contains:
   | `ask` | the critical points and derived criteria |
   | `auto` | the number of technical and critical decisions per issue |
 
-The user may drop rows. Dropped rows go to `--failed`: run `plan-order` again and
-print the resulting order and what is now *blocked*, without a second question.
+The user may drop rows; deferred issues do not move up. Dropped rows go to
+`--failed`: run `plan-order` again and print the resulting order and what is now *blocked*, without a second question.
 A **confirmed issue** is an input line that is neither dropped nor in a
 `BLOCKED=` line of that call. A queue run then creates its run file ("Run file").
 

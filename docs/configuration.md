@@ -68,6 +68,7 @@ names are configurable.
 |-----|---------|---------|
 | `batch_query` | `for: me #Unresolved sort by: updated desc` | Candidates when no IDs are given. The repo's `project:` clause is added unless the query has its own. |
 | `batch_max_parallel` | `3` | Parallel workers. |
+| `batch_max_issues` | `10` | Hard limit of issues per run, an integer of 1 or more; anything else stops the run. There is no "unlimited" value. The rest is [deferred](batch.md#-limit-per-run). The default is provisional and unmeasured. |
 | `batch_skip_tags` | `["manual"]` | Issues with one of these tags are never worked on by `all`. |
 
 Flags override config for one run. See [Usage](./usage.md#flags) for the flag list.
@@ -136,7 +137,7 @@ read the file.
 | ⚙️ | The config file itself: created, extended and pruned once per plugin version | `hooks/sync-config`, state in the plugin data dir | ✅ |
 | ⚙️ | State names, list query, prefix map, branch-name and PR confirmation, superpowers / review / worktree settings | Defaults in the skill; overrides in `~/.config/youtrack-task/config.toml` | ✅ defaults only |
 | ⚙️ | Extra reviewer commands (`reviewer_commands`; per project: `.youtrack-task/reviewer-commands`, read from the base branch) | `~/.config/youtrack-task/config.toml`; the project file in the repository | ✅ defaults only |
-| ⚙️ | `all` settings (`batch_query`, `batch_max_parallel`, `batch_skip_tags`; review rounds via `review_rounds`) | Defaults in the skill; overrides in `~/.config/youtrack-task/config.toml` | ✅ defaults only |
+| ⚙️ | `all` settings (`batch_query`, `batch_max_parallel`, `batch_max_issues`, `batch_skip_tags`; review rounds via `review_rounds`) | Defaults in the skill; overrides in `~/.config/youtrack-task/config.toml` | ✅ defaults only |
 | 🧩 | The skill and its bundled `scripts/` (workspace setup, worktree sweep/detach, review stamp, dependency order, branch overlap, queue state). `SKILL.md` holds the guardrails and the primary flow; each sub-command's detail sits in `reference/` and is read only when that command runs | `skills/youtrack-task/` | ✅ |
 | 🔗 | State of a dependency queue run (`all --auto-merge`), one file per run | `<git-common-dir>/youtrack-task/queue/` in your clone | 🚫 |
 | 🤖 | Review agent (`ticket-reviewer`, used by every flow), `all` worker (`ticket-worker`) and the guard hook | `agents/`, `hooks/guard-subagent` (plugin install only) | ✅ |

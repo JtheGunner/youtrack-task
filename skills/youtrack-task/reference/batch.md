@@ -57,6 +57,13 @@ First output of the run, before anything else: the `→ Chat language: <language
 (<reason>)` line of `SKILL.md` "Language". Triage, status, the batch confirmation,
 the merge report and the summary are all written in it.
 
+Then check the limit of this run, before anything is searched or read:
+
+| `BATCH_MAX_ISSUES` (step 0) | Do |
+| --- | --- |
+| an integer ≥ 1 | go on; "Limit per run" below applies it |
+| anything else (`0`, `-1`, `1.5`, text) | stop before triage: no search, no issue read, no question. Say that `batch_max_issues` in `config.toml` must be an integer of 1 or more |
+
 Candidates: the explicit `ID ...`, else `search_issues` with `batch_query`.
 Explicit IDs need no project lookup: every ID names its project by its prefix. A
 bare number is not accepted here — refuse it and ask for the full ID (`all`
@@ -104,6 +111,24 @@ decider's reason. All other reasons stay as in the table.
 | --- | --- |
 | `off` | do not exist |
 | `ask`, `auto` | count as *ready* below; the confirmation is the one in `reference/decide.md` ("Start confirmation") |
+
+**Limit per run.** `batch_max_issues` is a hard limit on the issues one `all` run
+works on, with explicit IDs and without subagent support too. Apply it once every
+verdict above is final, before the table is printed. Candidate order is the order
+of the named IDs, else the order of the search results.
+
+| Number of rows with verdict *ready* or `ready (decide)` | Do |
+| --- | --- |
+| at most `BATCH_MAX_ISSUES` | nothing is deferred |
+| more, no queue run | the first `BATCH_MAX_ISSUES` of them in candidate order run; every other one gets the verdict `deferred` |
+| more, queue run | the same, but selected as `reference/queue.md` ("Dependencies" step 5) says |
+
+- A `deferred` row has the reason `batch_max_issues (N)`, `N` being the limit. It
+  is set up by nothing, and nothing is written to YouTrack for it.
+- Below the table, print the command for the follow-up run:
+  `/youtrack-task all <deferred IDs>` with the flags of this run, without `--dry-run`.
+- Rows the user drops at the confirmation are not refilled from the deferred ones.
+- The limit adds no question.
 
 Print one table — `ID | summary | verdict | reason` — plus the run settings
 (`max`, review on/off, **auto-merge on/off**, decide off/ask/auto). `--dry-run`
@@ -204,6 +229,20 @@ and exact-SHA requirements and the stamp lives there; this flow adds only:
 - **A PR only ever follows a stamped `PASS` on the final HEAD**; a last fix is
   always re-reviewed.
 
+### Condense finished issues
+
+Reports pile up in the main session. As soon as an issue is finished, carry only
+this forward, in the run's later messages too:
+
+| Issue | Keep | Drop |
+| --- | --- | --- |
+| once it is `PASS`, *needs-human* or *blocked* | ID, status, branch, file list, review rounds, the test result in one line, the PR number, and, when not `PASS`, the reason / open findings | the worker and reviewer reports: do not quote them again. `PLAN` too, but only after its *Worker plan* comment is posted |
+| still in work or review | everything | nothing |
+
+A later update round (`reference/queue.md`), and any other step that needs the
+issue's text, reads the issue again with `get_issue`; recorded decisions come from
+its newest decision comment (`get_issue_comments`).
+
 ## 5. Report
 
 Per issue: ID, final status (`PASS` / `needs-human` / `blocked`), review rounds,
@@ -219,6 +258,9 @@ a short status comment instead of a claim that anything was implemented. In a
 queue run, an issue that already got its status comment under
 `reference/queue.md` ("Failure") gets none again. Do not
 move issue states here — `pr` moves to Testing.
+
+With deferred issues, the final report lists them again, with the reason and the
+follow-up command of step 1. They get no comment of either kind.
 
 ## 6. Pull requests
 
