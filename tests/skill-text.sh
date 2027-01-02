@@ -385,5 +385,16 @@ grep -qF 'unresolved dependency are never decided' "$decide" \
   && bad "decide.md still refuses to decide every dependent issue" \
   || ok "decide.md can decide a dependent issue"
 
+# 14. Integration: one PR at a time, an update round instead of a stale merge.
+for needle in 'one issue at a time' 'branch-overlap' 'origin/<BASE>' '30 minutes' 'first 5 minutes' \
+  '--match-head-commit' 'a second time'; do
+  has "$queue" "$needle" "queue.md integrates: $needle"
+done
+for needle in 'update round' 'git merge origin/<base>'; do
+  has "$root/agents/ticket-worker.md" "$needle" "ticket-worker.md knows: $needle"
+done
+printf '%s' "$guards" | sed -n '/Merging a PR happens only/,/Worktree removal/p' | grep -qF 'update round' \
+  && ok "merge guardrail names the update round" || bad "SKILL.md merge guardrail does not name the update round"
+
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"

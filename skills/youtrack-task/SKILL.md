@@ -71,8 +71,8 @@ interpreter one-liners (`python3 -c`, `node -e`) or package installs:
   hook `hooks/require-review` enforces this for pushes and `gh pr create`.
 - **Merging a PR happens only in `all --auto-merge`**, by the main session, under
   the conditions in `reference/batch.md` (review `PASS` on the exact head commit,
-  required checks green, `CLEAN`, no overlap, no admin bypass). Without that
-  flag, never merge.
+  required checks green, `CLEAN`, no overlap — in a queue run an update round
+  instead, `reference/queue.md` —, no admin bypass). Without that flag, never merge.
 - **Worktree removal** (`done` cleanup, `worktree prune`) never uses
   `git worktree remove --force` and never `git branch -D`. A worktree with
   uncommitted changes is left alone and reported, not removed.

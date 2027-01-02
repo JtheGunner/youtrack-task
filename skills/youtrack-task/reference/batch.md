@@ -187,7 +187,8 @@ per-issue plan approval.
 
 Unless `--no-review`: for each `DONE` issue run the shared review gate in
 `reference/review.md` with `fixer = ticket-worker`, `dir = DIR`, `rounds =
-review_rounds` (`batch_review_rounds` alias). Everything about the fresh
+review_rounds` (`batch_review_rounds` alias); in a queue run `base` is
+`origin/<BASE>` (`reference/queue.md`, "Queue"). Everything about the fresh
 reviewer, its minimal briefing, the verdict rules, the fix rounds, the clean-tree
 and exact-SHA requirements and the stamp lives there; this flow adds only:
 
@@ -208,7 +209,9 @@ branch, files touched, tests run. **Overlap:** for every pair of branches
 among all branches of the run, intersect
 `git diff --name-only --no-renames <base>...<branch>`; list shared files as a
 merge-conflict warning. Recompute whenever a branch HEAD changes, and again
-before merging (against `origin/<BASE>`). Post one completion comment **only for `PASS` issues**
+before merging (against `origin/<BASE>`). In a queue run the list is information
+only, and an issue's completion comment follows its merge
+(`reference/queue.md`, "Integrate"). Post one completion comment **only for `PASS` issues**
 (batch variant in `writeback.md`); issues that are *needs-human* or *blocked* get
 a short status comment instead of a claim that anything was implemented. Do not
 move issue states here — `pr` moves to Testing.
@@ -234,7 +237,8 @@ Then, per issue, from the main session:
 0. `<BRANCH>` must not be `<BASE>`, the default branch or a protected name,
    else skip the issue. Run `gh pr list --head <BRANCH> --state all`: if any PR
    exists, skip push and merge for that issue and report it (it may carry commits
-   nobody reviewed);
+   nobody reviewed). In a queue run the PR on the issue's own `pr` line is this
+   run's, not an earlier one (`reference/queue.md`, "Integrate");
 1. `<skill-dir>/scripts/review-stamp check --id <ID> --dir <DIR>` must say `REVIEW=PASS`
    with `INDEPENDENT=yes`; take `SHA_review` from its `SHA=` line. Anything else
    (`STALE`: HEAD moved or tree dirty) sends the issue back through the review
@@ -270,8 +274,13 @@ if **all** hold, checked fresh immediately before each merge:
 - the PR was **created by this run** for an issue whose stamp is `PASS` /
   `INDEPENDENT=yes`, and its head commit equals the stamped `SHA`
   (`gh pr view <n> --json headRefOid`);
-- the issue has **no overlap warning** with another branch in this run (shared
-  files could break each other even without a textual conflict);
+- shared files could break each other even without a textual conflict:
+
+  | Run | Overlap condition |
+  | --- | --- |
+  | queue run | replaced by `branch-overlap` against `origin/<BASE>` (`reference/queue.md`, "Integrate"); the warning of step 5 stays in the report |
+  | every other | the issue has **no overlap warning** with another branch in this run |
+
 - required checks: `gh pr checks <n> --required` shows at least one check and
   all of them passing. Pending, failed, or **zero** required checks → do not
   merge (report: "no required checks — merge manually"). An agent never decides
@@ -285,7 +294,8 @@ if **all** hold, checked fresh immediately before each merge:
   protection, required review), report it and leave the PR open; never work
   around it.
 
-Merge sequentially. After each merge, `git fetch` and re-check the remaining PRs
+In a queue run `reference/queue.md` ("Integrate") says what follows a merge.
+Every other run: merge sequentially. After each merge, `git fetch` and re-check the remaining PRs
 from the top (a merge changes the base; a PR that is no longer `CLEAN` is
 reported, not forced). Afterwards run `<skill-dir>/scripts/sweep-worktrees` (it removes only
 clean worktrees of merged/closed PRs and `git branch -d`s the merged **local**

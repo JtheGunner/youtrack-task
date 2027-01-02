@@ -195,10 +195,12 @@ cross-checked with
    | `BEHIND=yes` | update round first, then the worker |
    | `ERROR=` | the issue is *needs-human* |
 
-**Update round:** a `ticket-worker` merges `origin/<BASE>` into the branch,
-resolves conflicts (changelog and version entries per the project's rules), runs
-the tests and commits. No rebase. Its report is handled here, not by the table of
-`reference/batch.md` step 3:
+**Update round:** the main session has fetched; it dispatches one
+`ticket-worker` with the issue's original briefing plus: *"Update round: run
+`git merge origin/<BASE>` in the worktree, resolve conflicts, including changelog
+and version entries per the project's rules, run the full suite, commit."* No
+rebase. Its report is handled here (in "Integrate": by the table there), not by
+the table of `reference/batch.md` step 3:
 
 | Update round before the issue's worker reports | Do |
 | --- | --- |
@@ -212,7 +214,81 @@ briefing: the local branch is stale after the first merge. The PR base stays
 
 ## Integrate
 
-Integration follows `reference/batch.md` steps 4 to 7, one issue at a time.
+Only an issue whose review gate (`reference/batch.md` step 4) ended in `PASS` is
+integrated, **one issue at a time**: start the next only when this one is merged
+or *needs-human*. Workers and reviews of other issues go on meanwhile.
+
+Every "needs-human" here means "Failure" below. `<SHA>` is the stamped SHA, the
+`SHA=` line of `<skill-dir>/scripts/review-stamp check --id <ID> --dir <DIR>`;
+`<n>` is the number on the issue's `pr` line in the run file.
+
+| Run file, for this issue | Start at |
+| --- | --- |
+| no `pr` line | step 1 |
+| a `pr` line (after a compaction) | step 3, after the push of step 6 sub-steps 1 and 2 if the PR head is not `<SHA>`. The extra update round of step 4 counts as used |
+
+1. **Before the push.** `git fetch origin <BASE>`, then
+   `<skill-dir>/scripts/branch-overlap --base origin/<BASE> --dir <DIR>`:
+
+   | Output | Do |
+   | --- | --- |
+   | `OVERLAP=no`, whatever `BEHIND` says | step 2 |
+   | `OVERLAP=yes` | update round and review (table below), then step 2 |
+   | `ERROR=` | needs-human |
+
+2. **Push and PR:** `reference/batch.md` step 6, write-back included. Append
+   `pr <ID> <n>` as soon as `gh pr create` returns the number.
+3. **Wait** for the required checks, **at most 30 minutes**. Note `date +%s` when
+   the wait starts and compare with it. About once a minute run
+   `gh pr view <n> --json headRefOid,mergeable,mergeStateStatus` and
+   `gh pr checks <n> --required`; take the first row that applies:
+
+   | Seen | Do |
+   | --- | --- |
+   | `headRefOid` is not `<SHA>` yet | pending |
+   | `mergeable` is `CONFLICTING`, or `mergeStateStatus` is `BEHIND` | step 4 now |
+   | a required check failed or was cancelled | needs-human |
+   | every required check passes, at least one | step 4 |
+   | "no required checks", within the first 5 minutes of the wait | pending: they may not be registered yet |
+   | "no required checks" after that | needs-human: "no required checks — merge manually" |
+   | a check pending, or `gh` fails | pending |
+
+   *Pending* = ask again; after 30 minutes the issue is needs-human.
+
+4. **Before the merge.** `git fetch origin <BASE>`, then
+   `<skill-dir>/scripts/branch-overlap --base origin/<BASE> --sha <SHA> --dir <DIR>`:
+   GitHub reports `CLEAN` for a moved base unless it requires up-to-date branches.
+   Read the PR again (`gh pr view`, as in step 3) and take the first row that
+   applies:
+
+   | Seen | Do |
+   | --- | --- |
+   | not merge-eligible (`reference/decide.md`, "Merge eligibility") | needs-human |
+   | `ERROR=` | needs-human |
+   | `OVERLAP=yes`, or `BEHIND` or `CONFLICTING` on the PR, first time | the extra update round: update round and review (table below), then push the new `<SHA>` (`reference/batch.md` step 6, **sub-steps 1 and 2 only**: plain push, the PR exists), then step 3 with a new 30 minutes |
+   | any of these a second time | needs-human |
+   | every condition of `reference/batch.md` step 7 holds | step 5 |
+   | anything else | needs-human |
+
+5. **Merge** with `gh pr merge <n> --merge --match-head-commit <SHA>`, per step 7.
+   A refusal by the host, or `gh pr view <n> --json state` not saying `MERGED`
+   afterwards, is needs-human. Else:
+   1. append `merged <ID>`, then `git fetch origin <BASE>`;
+   2. post the issue's completion comment (`reference/batch.md` step 5), worded
+      *merged*;
+   3. run `plan-order` again with the ID in `--merged`: the issue is satisfied and
+      newly `READY=` issues enter the queue.
+
+**Update round and review** (steps 1 and 4). The update round takes the next free
+worker slot, before any new issue's worker:
+
+| Report of the update round | Do |
+| --- | --- |
+| `DONE` with a green test run | the review gate (`reference/batch.md` step 4) on the new HEAD, `base = origin/<BASE>`; go on only on `PASS`, else needs-human |
+| anything else, an unresolved conflict included | needs-human |
+
+`<skill-dir>/scripts/sweep-worktrees` and the offer of `done` (step 7) run once,
+when the run is over, not after each merge.
 
 ## Failure
 
@@ -224,6 +300,7 @@ reason. Among them:
 | --- | --- |
 | setup, work | failed setup write, parked worker question, failed update round |
 | review | failed or `BLOCKED` review |
+| "Integrate" | `branch-overlap` `ERROR=`, failed update round or review after it, a second update round needed once the PR exists, merge not confirmed |
 | `reference/batch.md` step 6 | an earlier PR for the branch, a protected or base branch name, a rejected push, a failed `gh pr create` |
 | `reference/batch.md` step 7 | red, missing or late checks, not merge-eligible, any other merge condition not met, host refuses the merge |
 
