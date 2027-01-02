@@ -266,7 +266,7 @@ that sees only the issue and the diff) → report with overlap warnings → PRs 
 them → merge **only** with `--auto-merge`. With `--auto-merge`, dependent issues or
 `--decide` turn this into the *dependency queue* below.
 
-**Limit per run.** `batch_max_issues` (default 10, provisional and unmeasured) caps
+**Limit per run.** `batch_max_issues` (default 10, see below) caps
 the issues one run works on, whatever the flags, and with explicit IDs or without
 subagents too. A value that is not an integer of 1 or more stops the run before
 triage. After all verdicts and before the confirmation, the first N *ready* /
@@ -286,6 +286,35 @@ before the worker starts and are part of the review requirements. With
 `--auto-merge` the start confirmation also covers push, PR and merge, and only
 issues without an unchecked critical decision or derived criteria are merged.
 Refused with `--no-review`, `review_before_pr = never` or without subagent support.
+
+#### Context use of the main session
+
+Measured on 2027-01-02 from the local transcripts of four real `all` runs (plugin
+0.22.1 and 0.23.0, automatic compaction at about 367k tokens).
+
+| Run | Issues | Duration | Compactions | Growth per issue | Measured up to |
+| --- | --- | --- | --- | --- | --- |
+| A | 12 | 40 minutes | 1 | about 23k tokens | the final report |
+| B | 14 | 3 hours | 2 | about 38k tokens | the final report |
+| C | 15 | 8 hours | 3 | about 61k tokens | the final report |
+| D | 18 | over 3 days | 13 | about 157k tokens | the last ticket agent |
+
+- **Method.** Only the main session, from the `all` invocation on. The context size
+  of a turn is its input, cache-read and cache-creation tokens. Growth is the sum
+  of the increases between turns; the context reloaded after a compaction is not
+  counted. Issues are the IDs named in the ticket agent calls.
+- **Runs.** A, B and C got no new tasks, only go-aheads. D kept receiving new
+  tasks (installs, merge conflicts, follow-up issues) and is left out of the
+  default.
+- **Where the growth comes from.** The main session's own output is about 30 % and
+  the subagent reports are 15 to 30 % (estimate: the growth is split in proportion
+  to text length).
+- **Default.** The criterion is one to two compactions at most for a run without
+  added tasks. A to C started at about 73k to 96k tokens (D, in a session already
+  in use, at 145k). At their rates 10 issues need none (A), one (B) or two (C)
+  compactions. The default stays 10.
+- **Limits.** All runs predate the condensed reports of 0.24.0. A model with a
+  smaller context window compacts earlier.
 
 #### Dependency queue (`all --auto-merge`)
 
@@ -650,7 +679,7 @@ the user.
 # local_plan_copy   = "auto"          # auto | always | never
 # batch_query         = "for: me #Unresolved sort by: updated desc"  # `all` candidates; `project: {KEY}` of the repo is added unless the query has a `project:` clause
 # batch_max_parallel  = 3             # parallel workers in `all`
-# batch_max_issues    = 10            # hard limit of issues per `all` run (integer >= 1); provisional default, unmeasured
+# batch_max_issues    = 10            # hard limit of issues per `all` run (integer >= 1); default measured, see "Context use of the main session"
 # batch_skip_tags     = ["manual"]    # `all` never runs issues with these tags
 # batch_review_rounds = 2             # deprecated alias of review_rounds
 #

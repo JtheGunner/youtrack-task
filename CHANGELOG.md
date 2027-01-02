@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.24.2 — 2027-01-02
+
+- **The default of `batch_max_issues` is measured.** Four real `all` runs with 12
+  to 18 issues confirm `10`; method and numbers are in `SPEC.md`. No behaviour
+  change.
+
 ## 0.24.1 — 2027-01-02
 
 - **Worktree cleanup works from inside a worktree.** `sweep-worktrees` found

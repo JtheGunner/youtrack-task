@@ -91,8 +91,10 @@ With `--decide`, an issue must also be merge-eligible, see below.
 ## 📏 Limit per run
 
 A large batch is worked in stages, so that the main session does not fill up with
-reports. One run takes at most `batch_max_issues` issues (default `10`; the default
-is provisional, it has not been measured). The limit also applies to IDs you name
+reports. One run takes at most `batch_max_issues` issues (default `10`;
+projected from runs with 12 to 15 issues and compaction at about 367k tokens,
+that needs at most two compactions of the session for a run without added
+tasks). The limit also applies to IDs you name
 and without subagent support.
 
 | Topic | Behaviour |
