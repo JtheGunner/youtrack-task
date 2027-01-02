@@ -69,6 +69,7 @@ finds the YouTrack tools through any connector. Steps that need a git checkout
 | Symptom | Fix |
 |---------|-----|
 | "cannot checkout `<branch>` — already checked out at `.worktrees/…`" | The branch lives in a worktree. `/youtrack-task worktree take <ID>` frees it and switches you to it; or just `cd` into that worktree. |
+| `KEPT_CURRENT=…` or `ERROR=that-is-the-current-worktree` | The command was run inside that worktree, which is never removed from under your shell. Run `/youtrack-task worktree prune` (or `remove <ID>`) from the main checkout. |
 | Worktrees piling up | `/youtrack-task pr` clears merged ones automatically; `/youtrack-task worktree prune` sweeps on demand. |
 
 ## 🤖 Batch (`all`)

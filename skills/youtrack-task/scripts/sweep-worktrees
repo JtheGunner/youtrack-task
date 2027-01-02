@@ -10,6 +10,7 @@
 #   KEPT_OPEN=<path> (<branch>)      PR still open / no PR
 #   KEPT_DIRTY=<path> (<branch>)     uncommitted changes — left alone
 #   KEPT_EXCLUDED=<path> (<branch>)  matched --exclude
+#   KEPT_CURRENT=<path> (<branch>)   finished, but the script was started in it
 #   SKIPPED=no-gh                    gh CLI unavailable, nothing swept
 #   DONE=<n removed>
 set -uo pipefail
@@ -26,7 +27,10 @@ done
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "ERROR=not-in-git-repo"; exit 2; }
 command -v gh >/dev/null 2>&1 || { echo "SKIPPED=no-gh"; echo "DONE=0"; exit 0; }
 
-REPO_ROOT=$(git rev-parse --show-toplevel)
+# The main checkout is always the first entry; --show-toplevel is the checkout
+# this script was started in, which may be one of the worktrees.
+MAIN_ROOT=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+CURRENT_ROOT=$(git rev-parse --show-toplevel)
 # One parser for the config file: read-config (it ignores [table] sections).
 READ_CONFIG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/read-config"
 WT_DIR=$("$READ_CONFIG" worktree_dir) || { echo "ERROR=read-config-failed"; exit 2; }
@@ -38,7 +42,7 @@ while IFS= read -r line; do
   case "$line" in
     "worktree "*) cur=${line#worktree } ;;
     "branch "*)   br=${line#branch }; br=${br#refs/heads/}
-                  case "$cur" in "$REPO_ROOT/$WT_DIR/"*) paths+=("$cur"); branches+=("$br") ;; esac ;;
+                  case "$cur" in "$MAIN_ROOT/$WT_DIR/"*) paths+=("$cur"); branches+=("$br") ;; esac ;;
   esac
 done < <(git worktree list --porcelain)
 
@@ -53,6 +57,10 @@ while [ $i -lt ${#paths[@]} ]; do
   fi
   state=$(gh pr view "$b" --json state -q .state 2>/dev/null)
   if [ "$state" = "MERGED" ] || [ "$state" = "CLOSED" ]; then
+    if [ "$p" = "$CURRENT_ROOT" ]; then
+      # removing it would pull the directory out from under the calling shell
+      echo "KEPT_CURRENT=$p ($b)"; continue
+    fi
     if $DRY; then
       echo "REMOVED=$p ($b)  [dry-run]"; removed=$((removed+1)); continue
     fi

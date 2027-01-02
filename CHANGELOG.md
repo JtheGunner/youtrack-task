@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.24.1 — 2027-01-02
+
+- **Worktree cleanup works from inside a worktree.** `sweep-worktrees` found
+  nothing there and reported only `DONE=0`. The worktree it is started in is kept
+  and reported as `KEPT_CURRENT`.
+- **`worktree-detach` from inside a worktree.** It called the current worktree the
+  main checkout and did not find the directory of others; it now says
+  `that-is-the-current-worktree` for the former.
+
 ## 0.24.0 — 2027-01-02
 
 - **Limit of issues per `all` run.** The new config key `batch_max_issues` (default
