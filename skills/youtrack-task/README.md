@@ -56,6 +56,9 @@ None of them install packages or use `sudo`. The only network access is the
 | `scripts/sweep-worktrees` | Removes this skill's worktrees whose PR is merged or closed and whose tree is clean. | `gh pr view` (reads PR state from GitHub), `git worktree remove` (never `--force`), `git branch -d` (never `-D`). |
 | `scripts/worktree-detach` | Frees one issue's branch from a worktree (`worktree take` / `remove`). | `git worktree remove` of that single clean worktree, optional `git switch`. |
 | `scripts/review-stamp` | Records and checks "review PASS on this exact commit" for the review gate and `pr`. | Writes one small file under `<git-common-dir>/youtrack-task/reviews/` (local, never pushed); reads git state only. |
+| `scripts/plan-order` | Decides which issues of an `all --auto-merge` run may start, given their dependencies. | Nothing: reads its input, prints the order. |
+| `scripts/branch-overlap` | Says whether a branch is behind its base or both changed the same file. | Nothing: reads git history, never fetches. |
+| `scripts/queue-state` | Keeps the state of one dependency queue run. | Writes one file per run under `<git-common-dir>/youtrack-task/queue/` (local, never pushed). |
 
 Config is read from `~/.config/youtrack-task/config.toml` (override the path with
 `YOUTRACK_TASK_CONFIG`). Every key is optional; see the table in `SKILL.md`.
@@ -68,7 +71,7 @@ back to plain in-place git (no worktrees). Nothing else changes.
 The skill never commits to the default branch, never force-pushes, never deletes
 a branch with `-D`, never uses `--no-verify`, pushes only in the explicit `pr`
 sub-command (or, for reviewed issues, in `all`) after a confirmation (with
-`all --decide --auto-merge`: the one at the start), and merges only under the
+`all --decide --auto-merge` and in a dependency queue: the one at the start), and merges only under the
 opt-in `all --auto-merge`. The full list is in the
 *Guardrails* section of `SKILL.md`.
 
