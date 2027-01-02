@@ -390,8 +390,16 @@ for needle in 'one issue at a time' 'branch-overlap' 'origin/<BASE>' '30 minutes
   '--match-head-commit' 'a second time'; do
   has "$queue" "$needle" "queue.md integrates: $needle"
 done
-for needle in 'update round' 'git merge origin/<base>'; do
+for needle in 'update round' 'merge the base named in your briefing' 'git merge origin/<branch>'; do
   has "$root/agents/ticket-worker.md" "$needle" "ticket-worker.md knows: $needle"
+done
+grep -qF 'origin/<base>' "$root/agents/ticket-worker.md" \
+  && bad "ticket-worker.md prefixes the briefing base again (origin/origin/...)" \
+  || ok "ticket-worker.md does not prefix the briefing base again"
+# Both gh messages for "no checks", and no park while GitHub is still settling.
+for needle in '`no checks reported`' '`no required checks reported`' 'exit 8' \
+  'and `mergeStateStatus` is `CLEAN`' '`UNSTABLE`, `BLOCKED` or `UNKNOWN`' 'reviewDecision'; do
+  has "$queue" "$needle" "queue.md waits: $needle"
 done
 printf '%s' "$guards" | sed -n '/Merging a PR happens only/,/Worktree removal/p' | grep -qF 'update round' \
   && ok "merge guardrail names the update round" || bad "SKILL.md merge guardrail does not name the update round"

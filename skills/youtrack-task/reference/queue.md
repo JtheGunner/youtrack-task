@@ -218,14 +218,16 @@ Only an issue whose review gate (`reference/batch.md` step 4) ended in `PASS` is
 integrated, **one issue at a time**: start the next only when this one is merged
 or *needs-human*. Workers and reviews of other issues go on meanwhile.
 
-Every "needs-human" here means "Failure" below. `<SHA>` is the stamped SHA, the
-`SHA=` line of `<skill-dir>/scripts/review-stamp check --id <ID> --dir <DIR>`;
-`<n>` is the number on the issue's `pr` line in the run file.
+Every "needs-human" here means "Failure" below. `<SHA>` is the stamped SHA: the
+`SHA=` line of `<skill-dir>/scripts/review-stamp check --id <ID> --dir <DIR>`,
+taken only when it says `REVIEW=PASS` and `INDEPENDENT=yes` (any other result is
+handled as `reference/batch.md` step 6 sub-step 1 says). `<n>` is the number on
+the issue's `pr` line in the run file.
 
 | Run file, for this issue | Start at |
 | --- | --- |
 | no `pr` line | step 1 |
-| a `pr` line (after a compaction) | step 3, after the push of step 6 sub-steps 1 and 2 if the PR head is not `<SHA>`. The extra update round of step 4 counts as used |
+| a `pr` line (after a compaction) | the table of step 2, then step 3, after the push of step 6 sub-steps 1 and 2 if the PR head is not `<SHA>`. The extra update round of step 4 counts as used |
 
 1. **Before the push.** `git fetch origin <BASE>`, then
    `<skill-dir>/scripts/branch-overlap --base origin/<BASE> --dir <DIR>`:
@@ -237,42 +239,63 @@ Every "needs-human" here means "Failure" below. `<SHA>` is the stamped SHA, the
    | `ERROR=` | needs-human |
 
 2. **Push and PR:** `reference/batch.md` step 6, write-back included. Append
-   `pr <ID> <n>` as soon as `gh pr create` returns the number.
+   `pr <ID> <n>` as soon as `gh pr create` returns the number. Then:
+
+   | Merge eligibility (`reference/decide.md`) | Do |
+   | --- | --- |
+   | eligible (with `DECIDE=off` every issue is) | step 3 |
+   | not eligible | needs-human at once, with "decision not checked by you": no check wait; the PR stays open |
+
 3. **Wait** for the required checks, **at most 30 minutes**. Note `date +%s` when
-   the wait starts and compare with it. About once a minute run
-   `gh pr view <n> --json headRefOid,mergeable,mergeStateStatus` and
-   `gh pr checks <n> --required`; take the first row that applies:
+   the wait starts and compare with it. Wait about a minute before the first
+   poll, then about once a minute run
+   `gh pr view <n> --json headRefOid,mergeable,mergeStateStatus,reviewDecision`
+   and `gh pr checks <n> --required`. A required check that is skipped or neutral
+   counts as passing, as GitHub treats it. `gh pr checks` exits 8 while a check is
+   pending; it exits 1 with `no checks reported` (no check of any kind) or
+   `no required checks reported` when there is nothing to list, and neither
+   message is a `gh` failure. Take the first row that applies:
 
    | Seen | Do |
    | --- | --- |
    | `headRefOid` is not `<SHA>` yet | pending |
-   | `mergeable` is `CONFLICTING`, or `mergeStateStatus` is `BEHIND` | step 4 now |
+   | `mergeable` is `CONFLICTING` or `mergeStateStatus` is `BEHIND`, on two polls in a row | step 4 now |
+   | the same on this poll only | pending |
+   | `reviewDecision` is `CHANGES_REQUESTED` or `REVIEW_REQUIRED` | needs-human: a review this run cannot give |
    | a required check failed or was cancelled | needs-human |
-   | every required check passes, at least one | step 4 |
-   | "no required checks", within the first 5 minutes of the wait | pending: they may not be registered yet |
-   | "no required checks" after that | needs-human: "no required checks — merge manually" |
-   | a check pending, or `gh` fails | pending |
+   | `no checks reported` or `no required checks reported`, within the first 5 minutes of the wait | pending: they may not be registered yet |
+   | either message after that | needs-human: "no required checks — merge manually" |
+   | exit 8: a required check is pending | pending |
+   | every required check passes, at least one, and `mergeStateStatus` is `CLEAN` | step 4 |
+   | the checks pass, `mergeStateStatus` is `UNSTABLE`, `BLOCKED` or `UNKNOWN` | pending: an optional check still runs, or a required one is not registered yet |
+   | anything else, another `gh` failure included | pending |
 
    *Pending* = ask again; after 30 minutes the issue is needs-human.
 
 4. **Before the merge.** `git fetch origin <BASE>`, then
    `<skill-dir>/scripts/branch-overlap --base origin/<BASE> --sha <SHA> --dir <DIR>`:
    GitHub reports `CLEAN` for a moved base unless it requires up-to-date branches.
-   Read the PR again (`gh pr view`, as in step 3) and take the first row that
+   Read the PR again (`gh pr view`, as in step 3); a `BEHIND` or `CONFLICTING`
+   seen only once is read a second time a minute later. Take the first row that
    applies:
 
    | Seen | Do |
    | --- | --- |
-   | not merge-eligible (`reference/decide.md`, "Merge eligibility") | needs-human |
    | `ERROR=` | needs-human |
-   | `OVERLAP=yes`, or `BEHIND` or `CONFLICTING` on the PR, first time | the extra update round: update round and review (table below), then push the new `<SHA>` (`reference/batch.md` step 6, **sub-steps 1 and 2 only**: plain push, the PR exists), then step 3 with a new 30 minutes |
+   | `OVERLAP=yes`, or `BEHIND` or `CONFLICTING` on two reads in a row, first time | the extra update round: update round and review (table below), then push the new `<SHA>` (`reference/batch.md` step 6, **sub-steps 1 and 2 only**: plain push, the PR exists), then step 3 with a new 30 minutes |
    | any of these a second time | needs-human |
    | every condition of `reference/batch.md` step 7 holds | step 5 |
    | anything else | needs-human |
 
 5. **Merge** with `gh pr merge <n> --merge --match-head-commit <SHA>`, per step 7.
-   A refusal by the host, or `gh pr view <n> --json state` not saying `MERGED`
-   afterwards, is needs-human. Else:
+   Then read `gh pr view <n> --json state`:
+
+   | Result | Do |
+   | --- | --- |
+   | the host refuses the merge | needs-human |
+   | `gh pr merge` succeeded, `state` is not `MERGED` (merge queue: only enqueued) | report "queued by the host, not yet merged"; needs-human |
+   | `state` is `MERGED` | the three steps below |
+
    1. append `merged <ID>`, then `git fetch origin <BASE>`;
    2. post the issue's completion comment (`reference/batch.md` step 5), worded
       *merged*;
