@@ -102,7 +102,7 @@ It contains:
 The user may drop rows. Dropped rows go to `--failed`: run `plan-order` again and
 print the resulting order and what is now *blocked*, without a second question.
 A **confirmed issue** is an input line that is neither dropped nor in a
-`BLOCKED=` line of that call. A queue run then writes the run file ("Queue").
+`BLOCKED=` line of that call. A queue run then creates its run file ("Run file").
 
 `--dry-run` prints the order (the `LEVEL=` lines) with the table and stops.
 
@@ -127,32 +127,57 @@ is over: report (`reference/batch.md` step 5).
 
 ### Run file
 
-The run keeps its state in `<git-common-dir>/youtrack-task/queue-run`
-(`<git-common-dir>` = `git rev-parse --git-common-dir`). Write it right after the
-start confirmation; it is overwritten by the next run. One entry per line, fields
-separated by one space:
+The run keeps its state in a file of its own, so that it survives a compaction
+and a second run in the same clone cannot touch it. `queue-state` is the only way
+to write or read it: never create, edit or read the file directly. An `ERROR=`
+line stops the run.
+
+Right after the start confirmation, create it:
+
+```bash
+<skill-dir>/scripts/queue-state new <<'STATE'
+settings MERGE=on DECIDE=ask max=3
+satisfied PROJ-1
+input PROJ-3 PROJ-1
+input PROJ-4 PROJ-3
+STATE
+```
+
+Then print `RUN=<id>` from its output, and start every later status line about
+the queue with it.
+
+"Append" in this file means
+`<skill-dir>/scripts/queue-state add --run <id> <line>`:
 
 | Line | Written |
 | --- | --- |
-| `start <date -u +%Y-%m-%dT%H:%M:%SZ>` | at the confirmation, first line |
-| `satisfied <ID>` | at the confirmation, one per `--satisfied` ID |
-| `input <ID> [<PREREQUISITE-ID> ...]` | at the confirmation, one per input line |
-| `dropped <ID>` | at the confirmation, one per dropped row |
-| `blocked <ID>` | at the confirmation, one per `BLOCKED=` line; later one per new one |
+| `settings MERGE=on DECIDE=<off\|ask\|auto> max=<n>` | by `new`, once: the values of this run |
+| `satisfied <ID>` | by `new`, one per `--satisfied` ID |
+| `input <ID> [<PREREQUISITE-ID> ...]` | by `new`, one per input line |
+| `dropped <ID>` | by `new`, one per dropped row |
+| `blocked <ID>` | by `new`, one per `BLOCKED=` line; later appended per new one |
 | `started <ID>` | before its setup |
 | `pr <ID> <number>` | after `gh pr create` returns the number |
 | `merged <ID>` | after its merge |
 | `failed <ID>` | when it becomes *needs-human* |
 
-After a compaction, rebuild the input from this file before the next action,
-cross-checked with `gh pr list --state all --base <BASE> --limit 500 --json number,headRefName,state,mergedAt`:
+`new` adds the first line, `start <UTC time>`, itself.
+
+**After a compaction**, before the next action, take the `RUN=` id printed
+earlier. If it is lost, run `<skill-dir>/scripts/queue-state list` and take the
+run whose `CONFIRMED=` IDs are the ones confirmed in this session; if none or
+more than one matches, stop and say so. Then run
+`<skill-dir>/scripts/queue-state show --run <id>` and rebuild the input from it,
+cross-checked with
+`gh pr list --state all --base <BASE> --limit 500 --json number,headRefName,state,mergedAt`:
 
 | Input | Rebuilt from |
 | --- | --- |
 | input lines, `--satisfied` | the `input` and `satisfied` lines |
+| `MERGE`, `DECIDE` (merge eligibility), `--max` | the `settings` line |
 | `--merged` | `merged` lines, and a `pr` line whose PR is merged. The PR must have `mergedAt` later than `start`: an older PR never counts |
 | `--failed` | the `failed` and `dropped` lines, nothing else (not the issue comments) |
-| `--running` | `started` issues, neither merged nor failed, with a worker or integration actually in progress, or finished but not yet integrated (an open PR of a `pr` line); a worktree alone does not count. When in doubt, it is not running: setup resumes it |
+| `--running` | `started` issues, neither merged nor failed, with a worker or integration actually in progress, or `DONE` or `PASS` and not yet integrated, with or without a PR; a worktree alone does not count. When in doubt, it is not running: setup resumes it |
 
 **Setup** happens when an issue is `READY` and fewer than `--max` workers run
 (`--max` limits workers, fix and update rounds included). Serially, per issue:

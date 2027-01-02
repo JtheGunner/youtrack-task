@@ -157,9 +157,10 @@ directory the skill was loaded from. Call every script by its absolute path,
 - `review-stamp` — review gate and `pr`: records / checks "PASS on this exact commit".
 - `plan-order` — `all --auto-merge`: which dependent issues may start, and in what order.
 - `branch-overlap` — `all --auto-merge`: whether a branch is behind its base or shares changed files with it.
+- `queue-state` — `all --auto-merge`: the state of one queue run, kept across a compaction.
 
 All echo `KEY=VALUE` lines; contract: `reference/worktrees.md` (`review-stamp`:
-`reference/review.md`; `plan-order` and `branch-overlap`: their header comments).
+`reference/review.md`; `plan-order`, `branch-overlap`, `queue-state`: their header comments).
 
 **Are the scripts on disk?** Step 0 asks first:
 `test -x <skill-dir>/scripts/read-config && echo SCRIPTS=present || echo SCRIPTS=missing`

@@ -41,7 +41,7 @@ done
 
 # 3. <skill-dir> is defined once and every script reference uses it.
 grep -qF '<skill-dir>' "$skill/SKILL.md" && ok "SKILL.md defines <skill-dir>" || bad "SKILL.md does not define <skill-dir>"
-bare=$(grep -nE '(^|[^/>])scripts/(read-config|setup-workspace|sweep-worktrees|worktree-detach|review-stamp|plan-order|branch-overlap)' \
+bare=$(grep -nE '(^|[^/>])scripts/(read-config|setup-workspace|sweep-worktrees|worktree-detach|review-stamp|plan-order|branch-overlap|queue-state)' \
   "$skill/SKILL.md" "$skill/reference/batch.md" "$skill/reference/review.md" "$skill/reference/queue.md" || true)
 [ -z "$bare" ] && ok "scripts are always called as <skill-dir>/scripts/<name>" \
   || bad "script path without <skill-dir>" "$bare"
@@ -376,8 +376,9 @@ has "$skill/reference/batch.md" 'every issue skipped or excluded here is *needs-
 has "$queue" 'one line per issue that is ready without looking at its dependencies' "queue.md defines the input lines"
 has "$queue" 'only for a confirmed issue whose `BLOCKED=` line is new' "blocked comments only for new, confirmed issues"
 # The queue survives a compaction through a run file.
-for needle in 'youtrack-task/queue-run' 'overwritten by the next run' 'a worktree alone does not count' \
-  'When in doubt, it is not running'; do
+for needle in '<skill-dir>/scripts/queue-state new' '<skill-dir>/scripts/queue-state add --run' \
+  '<skill-dir>/scripts/queue-state show --run' '<skill-dir>/scripts/queue-state list' 'print `RUN=<id>`' \
+  'none or more than one' 'with or without a PR' 'a worktree alone does not count' 'When in doubt, it is not running'; do
   has "$queue" "$needle" "queue.md persists the run: $needle"
 done
 grep -qF 'unresolved dependency are never decided' "$decide" \
