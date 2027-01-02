@@ -201,8 +201,7 @@ Every pull request and every push to `main` runs the `ci` workflow:
 - a JSON syntax check
 - a check that `plugin.json` and `marketplace.json` have the same version
 
-The release workflow runs the same checks before it builds the package. To use `ci`
-as a required check, add it under *Settings → Branches → Branch protection*.
+The release workflow runs the same checks before it builds the package.
 
 ## 📜 Changelog
 
