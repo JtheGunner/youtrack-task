@@ -366,6 +366,20 @@ done
 for f in "$skill/reference/batch.md" "$skill/SKILL.md"; do
   has "$f" 'reference/queue.md' "$(basename "$f") points to queue.md"
 done
+# An issue that will never be merged must not stay "running".
+for needle in 'every issue this run will not merge is *needs-human*' 'protected or base branch name' \
+  'rejected push' 'failed `gh pr create`'; do
+  has "$queue" "$needle" "queue.md fails unmergeable issues: $needle"
+done
+has "$skill/reference/batch.md" 'every issue skipped or excluded here is *needs-human*' "step 6 skips count as failed in a queue run"
+# One input set for plan-order; status comments only for newly blocked issues.
+has "$queue" 'one line per issue that is ready without looking at its dependencies' "queue.md defines the input lines"
+has "$queue" 'only for a confirmed issue whose `BLOCKED=` line is new' "blocked comments only for new, confirmed issues"
+# The queue survives a compaction through a run file.
+for needle in 'youtrack-task/queue-run' 'overwritten by the next run' 'a worktree alone does not count' \
+  'When in doubt, it is not running'; do
+  has "$queue" "$needle" "queue.md persists the run: $needle"
+done
 grep -qF 'unresolved dependency are never decided' "$decide" \
   && bad "decide.md still refuses to decide every dependent issue" \
   || ok "decide.md can decide a dependent issue"

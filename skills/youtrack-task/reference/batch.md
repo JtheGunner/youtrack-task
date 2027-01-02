@@ -215,6 +215,9 @@ move issue states here — `pr` moves to Testing.
 
 ## 6. Pull requests
 
+In a queue run every issue skipped or excluded here is *needs-human*
+(`reference/queue.md`, "Failure").
+
 Only `PASS` issues are eligible (with `--no-review` there are none: say so and
 offer `/youtrack-task pr <ID>` per issue instead). Show the list (branch,
 commits, diffstat), then:

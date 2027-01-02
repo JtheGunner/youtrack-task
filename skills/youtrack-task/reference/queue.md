@@ -5,8 +5,14 @@ only after its prerequisites are merged, on top of that state. Bound by the
 **Guardrails** in `SKILL.md`; `reference/batch.md` still defines triage, setup,
 workers, review, PRs and merge.
 
-In this file `<BASE>` is the one base branch of the run:
-`git symbolic-ref --short refs/remotes/origin/HEAD` without the `origin/`.
+In this file `<BASE>` is the one base branch of the run, the first that exists:
+
+| Source | `<BASE>` |
+| --- | --- |
+| `git symbolic-ref --short refs/remotes/origin/HEAD` | its output without `origin/` |
+| `origin/main` | `main` |
+| `origin/master` | `master` |
+| none of these | stop the run and say so |
 
 ## When the queue applies
 
@@ -23,15 +29,16 @@ comes from it.
 
 ## Dependencies
 
-Do this in triage, before the table is printed. A row is ready here when it is
-*ready* or `ready (decide)` without looking at its dependencies.
+Do this in triage, before the table is printed. A **candidate** here is a row
+that is *ready*, or goes to a decider (`reference/decide.md`), without looking at
+its dependencies. Steps 1 and 2 cover every candidate and come before any decider
+is dispatched; step 3 follows the deciders.
 
-1. **Prerequisites.** Only YouTrack's *Depend* link counts. For each ready row
+1. **Prerequisites.** Only YouTrack's *Depend* link counts. For each candidate
    `X`: `search_issues` with `is required for: X`, every page (20 per call,
    `offset` 0, 20, 40, … until a page has fewer than 20). `depends on: X` is the
    opposite direction (the issues that wait for `X`): never use it here.
-2. **Satisfied outside the run.** A prerequisite that is not a ready row is
-   satisfied when
+2. **Satisfied outside the run.** Check every prerequisite found:
 
    | Check | Satisfied |
    | --- | --- |
@@ -39,11 +46,15 @@ Do this in triage, before the table is printed. A row is ready here when it is
    | `gh pr list --state merged --base <BASE> --limit 500 --json headRefName` has a head branch whose first `ISSUE_ID_RE` match is that ID | yes |
    | anything else, `testing_state` alone included, or `gh` fails | no |
 
-   A ready row is never satisfied by an older PR: a reopened prerequisite is done
+   An issue of this run is never satisfied by an older PR (`plan-order` ignores
+   `--satisfied` for an ID that has an input line): a reopened prerequisite is done
    again before its dependents start.
-3. **Order.** Feed every ready row into `plan-order`, one line per issue: its ID,
-   then its prerequisite IDs. The CSV value has commas only, no whitespace or
-   newlines; leave the flag out when nothing is satisfied.
+3. **Order.** The **input lines** of the run are one line per issue that is ready
+   without looking at its dependencies (*ready* or `ready (decide)`): its ID, then
+   its prerequisite IDs. This is the only definition. Every `plan-order` call of
+   the run gets all of them, also those it blocks and those dropped, merged or
+   failed later. The CSV value has commas only, no whitespace or newlines; leave
+   the flag out when nothing is satisfied.
 
    ```bash
    <skill-dir>/scripts/plan-order --satisfied PROJ-1,PROJ-2 <<'ISSUES'
@@ -65,9 +76,9 @@ Do this in triage, before the table is printed. A row is ready here when it is
 5. **Earlier PR.** For each row still ready, take its branch (an existing one:
    `git branch --list '*<ID>-*'`, else the name per `reference/branching.md`) and
    run `gh pr list --head <BRANCH> --state all`. Any PR → the issue is still
-   worked, but the table and the confirmation name it as *will not be merged*
-   (`reference/batch.md` step 6 neither pushes nor merges such a branch), and they
-   name the issues that wait for it.
+   worked and reviewed, but the table and the confirmation name it as *will not be
+   merged*, with the issues that wait for it. It fails at integrate ("Failure"),
+   where `reference/batch.md` step 6 neither pushes nor merges such a branch.
 
 ## Start confirmation
 
@@ -90,6 +101,8 @@ It contains:
 
 The user may drop rows. Dropped rows go to `--failed`: run `plan-order` again and
 print the resulting order and what is now *blocked*, without a second question.
+A **confirmed issue** is an input line that is neither dropped nor in a
+`BLOCKED=` line of that call. A queue run then writes the run file ("Queue").
 
 `--dry-run` prints the order (the `LEVEL=` lines) with the table and stops.
 
@@ -100,8 +113,7 @@ Per issue: `waiting → setup → work → review → integrate → merged`, or
 
 **The script decides what starts.** After every event (a worker report, a review
 result, a merge, a failure) run `plan-order` again and act on its `READY=` lines,
-never from memory. Pass the same input lines every time, merged and failed issues
-included:
+never from memory. Pass the input lines ("Dependencies" step 3) every time:
 
 | Flag | Value |
 | --- | --- |
@@ -110,19 +122,43 @@ included:
 | `--running` | set up or started, not yet merged or failed |
 | `--failed` | ended as *needs-human*, or dropped at the confirmation |
 
-After a compaction, rebuild the input before the next action:
+No `READY=` line and nothing running (no worker, review or integration) → the run
+is over: report (`reference/batch.md` step 5).
+
+### Run file
+
+The run keeps its state in `<git-common-dir>/youtrack-task/queue-run`
+(`<git-common-dir>` = `git rev-parse --git-common-dir`). Write it right after the
+start confirmation; it is overwritten by the next run. One entry per line, fields
+separated by one space:
+
+| Line | Written |
+| --- | --- |
+| `start <date -u +%Y-%m-%dT%H:%M:%SZ>` | at the confirmation, first line |
+| `satisfied <ID>` | at the confirmation, one per `--satisfied` ID |
+| `input <ID> [<PREREQUISITE-ID> ...]` | at the confirmation, one per input line |
+| `dropped <ID>` | at the confirmation, one per dropped row |
+| `blocked <ID>` | at the confirmation, one per `BLOCKED=` line; later one per new one |
+| `started <ID>` | before its setup |
+| `pr <ID> <number>` | after `gh pr create` returns the number |
+| `merged <ID>` | after its merge |
+| `failed <ID>` | when it becomes *needs-human* |
+
+After a compaction, rebuild the input from this file before the next action,
+cross-checked with `gh pr list --state all --base <BASE> --limit 500 --json number,headRefName,state,mergedAt`:
 
 | Input | Rebuilt from |
 | --- | --- |
-| input lines | the confirmed issues; prerequisites and `--satisfied` again per "Dependencies" |
-| `--merged` | `gh pr list --state merged --base <BASE> --limit 500 --json headRefName,mergedAt`: confirmed issues with a PR merged during this run (an older PR never counts) |
-| `--running` | `git worktree list`: confirmed issues with a worktree, neither merged nor failed, whose prerequisites are all merged or satisfied |
-| `--failed` | the status comments of this run |
+| input lines, `--satisfied` | the `input` and `satisfied` lines |
+| `--merged` | `merged` lines, and a `pr` line whose PR is merged. The PR must have `mergedAt` later than `start`: an older PR never counts |
+| `--failed` | the `failed` and `dropped` lines, nothing else (not the issue comments) |
+| `--running` | `started` issues, neither merged nor failed, with a worker or integration actually in progress, or finished but not yet integrated (an open PR of a `pr` line); a worktree alone does not count. When in doubt, it is not running: setup resumes it |
 
 **Setup** happens when an issue is `READY` and fewer than `--max` workers run
 (`--max` limits workers, fix and update rounds included). Serially, per issue:
 
-1. `git fetch origin <BASE>`, so a new branch starts from the merged state.
+1. Append `started <ID>`, then `git fetch origin <BASE>`, so a new branch starts
+   from the merged state.
 2. `reference/batch.md` step 2 (workspace with `--base <BASE>`, pickup write-back,
    decision comment).
 3. A resumed branch or worktree:
@@ -136,7 +172,13 @@ After a compaction, rebuild the input before the next action:
 
 **Update round:** a `ticket-worker` merges `origin/<BASE>` into the branch,
 resolves conflicts (changelog and version entries per the project's rules), runs
-the tests and commits. No rebase. A failed round makes the issue *needs-human*.
+the tests and commits. No rebase. Its report is handled here, not by the table of
+`reference/batch.md` step 3:
+
+| Update round before the issue's worker reports | Do |
+| --- | --- |
+| `DONE` with a green test run | start the issue's worker (no review yet) |
+| anything else | the issue is *needs-human* |
 
 **Base.** In a queue run every review, diff and overlap computation, the first
 review included, passes `origin/<BASE>` as the base, and so does the worker
@@ -149,14 +191,23 @@ Integration follows `reference/batch.md` steps 4 to 7, one issue at a time.
 
 ## Failure
 
-An issue that ends as *needs-human* (failed review, failed update round, red,
-missing or late checks, not merge-eligible, host refuses the merge, failed setup
-write) goes to `--failed`:
+A dependent issue waits until its prerequisite is merged, so **every issue this
+run will not merge is *needs-human*** and goes to `--failed`, whatever the
+reason. Among them:
 
-1. Post its status comment (`reference/writeback.md`) at once.
-2. Run `plan-order` again. Every `BLOCKED=` issue depends on it, directly or
-   indirectly: it is *blocked* and gets a status comment that names the
-   prerequisite.
+| When | Case |
+| --- | --- |
+| setup, work | failed setup write, parked worker question, failed update round |
+| review | failed or `BLOCKED` review |
+| `reference/batch.md` step 6 | an earlier PR for the branch, a protected or base branch name, a rejected push, a failed `gh pr create` |
+| `reference/batch.md` step 7 | red, missing or late checks, not merge-eligible, any other merge condition not met, host refuses the merge |
+
+1. Append `failed <ID>` and post its status comment (`reference/writeback.md`) at
+   once.
+2. Run `plan-order` again. A `BLOCKED=` line is new when the run file has no
+   `blocked <ID>` line for it, that is, the previous run of the script did not
+   print it. Post a status comment that names the prerequisite only for a
+   confirmed issue whose `BLOCKED=` line is new, then append `blocked <ID>`.
 3. Go on with the independent issues.
 
 The final report lists per *blocked* issue the prerequisite that stopped it. A PR
