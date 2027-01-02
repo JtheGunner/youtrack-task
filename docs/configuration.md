@@ -68,7 +68,7 @@ names are configurable.
 |-----|---------|---------|
 | `batch_query` | `for: me #Unresolved sort by: updated desc` | Candidates when no IDs are given. The repo's `project:` clause is added unless the query has its own. |
 | `batch_max_parallel` | `3` | Parallel workers. |
-| `batch_max_issues` | `10` | Hard limit of issues per run, an integer of 1 or more; anything else stops the run. There is no "unlimited" value. The rest is [deferred](batch.md#-limit-per-run). In the measured runs (compaction at about 367k tokens), `10` issues without added tasks meant at most two compactions of the session. |
+| `batch_max_issues` | `10` | Hard limit of issues per run, an integer of 1 or more; anything else stops the run. There is no "unlimited" value. The rest is [deferred](batch.md#-limit-per-run). Projected from runs with 12 to 15 issues (compaction at about 367k tokens), `10` issues without added tasks need at most two compactions of the session. |
 | `batch_skip_tags` | `["manual"]` | Issues with one of these tags are never worked on by `all`. |
 
 Flags override config for one run. See [Usage](./usage.md#flags) for the flag list.

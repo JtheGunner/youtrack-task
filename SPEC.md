@@ -295,7 +295,7 @@ Measured on 2027-01-02 from the local transcripts of four real `all` runs (plugi
 | Run | Issues | Duration | Compactions | Growth per issue | Measured up to |
 | --- | --- | --- | --- | --- | --- |
 | A | 12 | 40 minutes | 1 | about 23k tokens | the final report |
-| B | 14 | 2 hours | 1 | about 33k tokens | a snapshot of the still running run |
+| B | 14 | 3 hours | 2 | about 38k tokens | the final report |
 | C | 15 | 8 hours | 3 | about 61k tokens | the final report |
 | D | 18 | over 3 days | 13 | about 157k tokens | the last ticket agent |
 
