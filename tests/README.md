@@ -212,3 +212,5 @@ Use a throwaway or low-stakes issue.
 | 155 | `all --auto-merge --dry-run` with a chain | table plus the order as `LEVEL=` lines; no worktree, no run file, no YouTrack write |
 | 156 | `all` without `--auto-merge` with a chain | dependent issues *blocked* in the table; prerequisites run as usual; one confirmation before pushing; nothing merged |
 | 157 | `tests/plan-order.sh`, `tests/branch-overlap.sh`, `tests/queue-state.sh` | every case prints `ok`; exit 0 |
+| 158 | `all --auto-merge` with a chain while `origin` cannot be fetched at a setup | one retry; then the issue is *needs-human*; no `branch-overlap`, no worker; its dependents *blocked* |
+| 159 | `all --auto-merge` where one issue has a local branch without a worktree, and another's worktree path already exists | the first gets a worktree on that branch and is resumed; the second is *needs-human*; the run goes on |

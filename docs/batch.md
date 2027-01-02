@@ -117,7 +117,9 @@ issue starts only after its prerequisites are merged, on top of that state.
 
 1. **One question.** The start confirmation shows the order and covers push, PR
    and merge. **You see no diff before the push.** You can drop issues.
-   `--dry-run` prints the order and stops.
+   `--dry-run` prints the order and stops. "No further input" assumes that the
+   session may run `git push`, `gh pr create` and `gh pr merge` without a
+   permission prompt.
 2. **Work.** Issues whose prerequisites are merged run in parallel, up to `--max`.
 3. **Integrate, one issue at a time.** An issue that passed review is pushed,
    waits for its required checks and is merged. Then its dependents start.
@@ -142,11 +144,14 @@ that depend on it become *blocked***; independent ones go on. Typical causes:
   neither are derived criteria
 
 Opened PRs stay open. To continue, get the stopped issue's PR merged, then run
-`all --auto-merge` again.
+`all --auto-merge` again. An issue stopped after its work started but before it had a
+PR is *In Progress*, so a plain rerun skips it: see
+[Troubleshooting](troubleshooting.md#-batch-all).
 
 > [!TIP]
 > For a long chain prefer `--decide ask` over `--decide auto`: you make the
 > critical decisions at the start, so they do not stop the chain at its first link.
+> In a repository without required checks, every chain stops at its first link.
 
 ---
 

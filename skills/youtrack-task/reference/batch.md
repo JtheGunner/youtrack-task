@@ -134,6 +134,8 @@ Per confirmed issue, one after another (parallel `git worktree add` races on
    **If the result is not `MODE=worktree` / `existing-worktree` (for example the
    script is missing and the in-place fallback ran), stop `all`** — parallel
    workers must never share one checkout. Offer the sequential mode instead.
+   A queue run is exempt from this stop and from the one below this list: the
+   setup-result table in `reference/queue.md` ("Queue") decides per issue.
    `existing-worktree` / `existing-branch` → resume: reuse it, skip the pickup
    write-back, and tell the worker which commits already exist
    (`git log --oneline <BASE>..HEAD`).
@@ -143,7 +145,7 @@ Per confirmed issue, one after another (parallel `git worktree add` races on
    "Record") **before** its worker starts, also on a resume that has none yet. If
    that write fails, mark the issue *needs-human* and skip it.
 
-A setup failure that stops `all` leaves the already-set-up issues as they are:
+Outside a queue run, a setup failure that stops `all` leaves the already-set-up issues as they are:
 list them with their states in the report; do not start workers for the rest.
 
 ## 3. Work (parallel, background)
@@ -213,7 +215,9 @@ before merging (against `origin/<BASE>`). In a queue run the list is information
 only, and an issue's completion comment follows its merge
 (`reference/queue.md`, "Integrate"). Post one completion comment **only for `PASS` issues**
 (batch variant in `writeback.md`); issues that are *needs-human* or *blocked* get
-a short status comment instead of a claim that anything was implemented. Do not
+a short status comment instead of a claim that anything was implemented. In a
+queue run, an issue that already got its status comment under
+`reference/queue.md` ("Failure") gets none again. Do not
 move issue states here — `pr` moves to Testing.
 
 ## 6. Pull requests
@@ -282,7 +286,8 @@ if **all** hold, checked fresh immediately before each merge:
   | every other | the issue has **no overlap warning** with another branch in this run |
 
 - required checks: `gh pr checks <n> --required` shows at least one check and
-  all of them passing. Pending, failed, or **zero** required checks → do not
+  all of them passing (a skipped or neutral check counts as passing, as GitHub
+  treats it). Pending, failed, cancelled, or **zero** required checks → do not
   merge (report: "no required checks — merge manually"). An agent never decides
   that an unprotected repo is fine;
 - `gh pr view <n> --json mergeable,mergeStateStatus,reviewDecision` has

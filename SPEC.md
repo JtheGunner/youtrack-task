@@ -290,6 +290,7 @@ without `scripts/`, an issue with an unresolved dependency stays *blocked*.
 | integration | one issue at a time after `PASS`: overlap check → push and PR → required checks (at most 30 minutes) → overlap check → `gh pr merge --merge --match-head-commit` |
 | update round | `scripts/branch-overlap`: both sides changed a file → the worker merges `origin/<base>` (no rebase), tests, new review. Once the PR exists, one extra round (also when `BEHIND` / `CONFLICTING`) |
 | failure | every issue the run will not merge is *needs-human* and stops only its dependents; that includes issues that are not merge-eligible and branches with an earlier PR |
+| stale ref, setup | a `git fetch` is retried once, then the issue is *needs-human* (after a merge the next fetch decides); a setup result without a workspace stops only that issue |
 | state | `scripts/queue-state`, one file per run in `<git-common-dir>/youtrack-task/queue/<run-id>`, so it survives a compaction |
 
 The three scripts' contracts are their header comments.

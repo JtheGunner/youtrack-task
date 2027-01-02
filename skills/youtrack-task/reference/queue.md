@@ -179,13 +179,33 @@ cross-checked with
 | `--failed` | the `failed` and `dropped` lines, nothing else (not the issue comments) |
 | `--running` | `started` issues, neither merged nor failed, with a worker or integration actually in progress, or `DONE` or `PASS` and not yet integrated, with or without a PR; a worktree alone does not count. When in doubt, it is not running: setup resumes it |
 
+**A failed fetch** leaves a stale ref. This holds for every `git fetch` in this
+file:
+
+| Seen | Do |
+| --- | --- |
+| `git fetch` exits 0 | go on |
+| it exits non-zero | retry once |
+| the retry fails too | the issue is *needs-human*; never run `branch-overlap` or start a worker on a stale ref |
+| `NOTE=git fetch origin <base> failed` from `setup-workspace` (it still exits 0) | the same failure: fetch again as the retry. It succeeds → `branch-overlap` as in step 3 below, for the new branch too. It fails → *needs-human* |
+| the fetch after a merge ("Integrate" step 5) still fails | the exception: the merged issue stays merged, go on; the next setup's fetch decides |
+
 **Setup** happens when an issue is `READY` and fewer than `--max` workers run
 (`--max` limits workers, fix and update rounds included). Serially, per issue:
 
 1. Append `started <ID>`, then `git fetch origin <BASE>`, so a new branch starts
    from the merged state.
 2. `reference/batch.md` step 2 (workspace with `--base <BASE>`, pickup write-back,
-   decision comment).
+   decision comment). The workspace result is handled by this table, not by the
+   stop-`all` rules there:
+
+   | `setup-workspace` result | Do |
+   | --- | --- |
+   | `MODE=worktree` | go on |
+   | `MODE=existing-worktree` | go on, as a resume |
+   | `MODE=existing-branch` | `git worktree add <path> <BRANCH>`, with the path in its `NOTE=` line and its `BRANCH=`. It succeeds → `DIR` is that path, go on as a resume. It fails → *needs-human* |
+   | `MODE=inplace`, `ERROR=`, anything else | *needs-human* for this issue only; the run goes on |
+
 3. A resumed branch or worktree:
    `<skill-dir>/scripts/branch-overlap --base origin/<BASE> --dir <DIR>`.
 
@@ -259,9 +279,9 @@ the issue's `pr` line in the run file.
    | Seen | Do |
    | --- | --- |
    | `headRefOid` is not `<SHA>` yet | pending |
+   | `reviewDecision` is `CHANGES_REQUESTED` or `REVIEW_REQUIRED` | needs-human: a review this run cannot give |
    | `mergeable` is `CONFLICTING` or `mergeStateStatus` is `BEHIND`, on two polls in a row | step 4 now |
    | the same on this poll only | pending |
-   | `reviewDecision` is `CHANGES_REQUESTED` or `REVIEW_REQUIRED` | needs-human: a review this run cannot give |
    | a required check failed or was cancelled | needs-human |
    | `no checks reported` or `no required checks reported`, within the first 5 minutes of the wait | pending: they may not be registered yet |
    | either message after that | needs-human: "no required checks — merge manually" |
@@ -294,7 +314,8 @@ the issue's `pr` line in the run file.
    | --- | --- |
    | the host refuses the merge | needs-human |
    | `gh pr merge` succeeded, `state` is not `MERGED` (merge queue: only enqueued) | report "queued by the host, not yet merged"; needs-human |
-   | `state` is `MERGED` | the three steps below |
+   | `gh pr merge` fails for any other reason, and `state` is not `MERGED` or cannot be read | needs-human |
+   | `state` is `MERGED`, also after such a failure | the three steps below |
 
    1. append `merged <ID>`, then `git fetch origin <BASE>`;
    2. post the issue's completion comment (`reference/batch.md` step 5), worded
@@ -321,7 +342,8 @@ reason. Among them:
 
 | When | Case |
 | --- | --- |
-| setup, work | failed setup write, parked worker question, failed update round |
+| setup, work | no workspace ("Queue", setup results), failed setup write, parked worker question, failed update round |
+| any `git fetch` | it failed twice (not the fetch after a merge) |
 | review | failed or `BLOCKED` review |
 | "Integrate" | `branch-overlap` `ERROR=`, failed update round or review after it, a second update round needed once the PR exists, merge not confirmed |
 | `reference/batch.md` step 6 | an earlier PR for the branch, a protected or base branch name, a rejected push, a failed `gh pr create` |

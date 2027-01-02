@@ -404,5 +404,18 @@ done
 printf '%s' "$guards" | sed -n '/Merging a PR happens only/,/Worktree removal/p' | grep -qF 'update round' \
   && ok "merge guardrail names the update round" || bad "SKILL.md merge guardrail does not name the update round"
 
+# 15. Gaps from the final review: stale refs, per-issue setup results, merge errors, check states.
+for needle in 'retry once' 'never run `branch-overlap` or start a worker on a stale ref' \
+  '`NOTE=git fetch origin <base> failed' "the next setup's fetch decides"; do
+  has "$queue" "$needle" "queue.md handles a failed fetch: $needle"
+done
+for needle in '`MODE=existing-branch`' '`git worktree add <path> <BRANCH>`' \
+  '`MODE=inplace`, `ERROR=`, anything else' 'for this issue only; the run goes on'; do
+  has "$queue" "$needle" "queue.md decides each setup result: $needle"
+done
+has "$skill/reference/batch.md" 'A queue run is exempt from this stop' "batch.md does not stop a queue run on one setup"
+has "$queue" '`gh pr merge` fails for any other reason' "queue.md handles any other merge failure"
+has "$skill/reference/batch.md" 'skipped or neutral' "step 7 counts a skipped or neutral check as passing"
+
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"

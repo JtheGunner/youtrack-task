@@ -16,7 +16,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   extra review. Required checks are waited for at most 30 minutes. This also applies
   to `all --decide --auto-merge` without dependencies.
 - **A failed issue stops only its dependents.** Under `--decide auto`, a PR with a
-  critical decision made by an agent is not merged, so its chain stops there.
+  critical decision made by an agent is not merged, so its chain stops there. A
+  failed workspace setup or a `git fetch` that fails twice stops only that issue.
 - New scripts `plan-order`, `branch-overlap` and `queue-state` (the state of a run,
   kept across a context compaction). Without subagent support or the scripts,
   dependent issues stay *blocked*.
