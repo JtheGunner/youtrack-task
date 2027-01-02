@@ -202,7 +202,7 @@ file:
    | `setup-workspace` result | Do |
    | --- | --- |
    | `MODE=worktree` | go on |
-   | `MODE=existing-worktree` | go on, as a resume |
+   | `MODE=existing-worktree` | `DIR` is the main checkout (the first `worktree` line of `git worktree list --porcelain`) → *needs-human* for this issue only: a queue run never works in the user's checkout. Else go on, as a resume |
    | `MODE=existing-branch` | `git worktree add <path> <BRANCH>`, with the path in its `NOTE=` line and its `BRANCH=`. It succeeds → `DIR` is that path, go on as a resume. It fails → *needs-human* |
    | `MODE=inplace`, `ERROR=`, anything else | *needs-human* for this issue only; the run goes on |
 

@@ -409,7 +409,7 @@ for needle in 'retry once' 'never run `branch-overlap` or start a worker on a st
   '`NOTE=git fetch origin <base> failed' "the next setup's fetch decides"; do
   has "$queue" "$needle" "queue.md handles a failed fetch: $needle"
 done
-for needle in '`MODE=existing-branch`' '`git worktree add <path> <BRANCH>`' \
+for needle in 'never works in the user' '`MODE=existing-branch`' '`git worktree add <path> <BRANCH>`' \
   '`MODE=inplace`, `ERROR=`, anything else' 'for this issue only; the run goes on'; do
   has "$queue" "$needle" "queue.md decides each setup result: $needle"
 done
