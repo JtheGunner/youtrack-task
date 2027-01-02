@@ -163,6 +163,8 @@ On pickup the plugin:
   [flag table](docs/usage.md#flags).
 - **Dependencies:** `all --auto-merge` works issues linked with *Depend* in order,
   each after its prerequisites are merged ([how](docs/batch.md#-dependency-chains)).
+- **Large batches:** one `all` run takes at most `batch_max_issues` issues (default
+  10) and prints the command for the rest ([how](docs/batch.md#-limit-per-run)).
 
 ---
 

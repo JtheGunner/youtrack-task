@@ -419,5 +419,23 @@ has "$skill/reference/batch.md" 'A queue run is exempt from this stop' "batch.md
 has "$queue" '`gh pr merge` fails for any other reason' "queue.md handles any other merge failure"
 has "$skill/reference/batch.md" 'skipped or neutral' "step 7 counts a skipped or neutral check as passing"
 
+# 16. all: a hard limit of issues per run (batch_max_issues) and condensed reports.
+batch=$skill/reference/batch.md
+for needle in '| `BATCH_MAX_ISSUES` (step 0) |' 'stop before triage' 'rows with verdict *ready* or `ready (decide)`' \
+  '`batch_max_issues (N)`' '`deferred`' '/youtrack-task all <deferred IDs>' 'without `--dry-run`' 'not refilled'; do
+  has "$batch" "$needle" "batch.md limits the run: $needle"
+done
+for needle in 'once it is `PASS`, *needs-human* or *blocked*' 'in one line' 'only after its *Worker plan* comment is posted' 'again with `get_issue`'; do
+  has "$batch" "$needle" "batch.md condenses reports: $needle"
+done
+for needle in 'by `LEVEL=`' 'only the selected input lines' 'no comment' 'not in the run file'; do
+  has "$queue" "$needle" "queue.md limits a queue run: $needle"
+done
+for f in "$skill/SKILL.md" "$root/config.example.toml" "$root/SPEC.md" "$root/docs/configuration.md"; do
+  grep -E 'batch_max_issues' "$f" | grep -qF '10' && grep -qiF 'unmeasured' "$f" \
+    && ok "$(basename "$f") documents batch_max_issues = 10 as unmeasured" \
+    || bad "$(basename "$f") lacks batch_max_issues with default 10, marked unmeasured"
+done
+
 [ "$fail" = 0 ] && echo "ALL OK" || echo "FAILURES"
 exit "$fail"

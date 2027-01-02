@@ -30,6 +30,8 @@ it is ready, see [Dependency chains](#-dependency-chains).
 
 - **Candidates:** the IDs you name, else the issues matching `batch_query`. The query
   is limited to this repo's YouTrack project and read page by page.
+- One run works on at most `batch_max_issues` issues, see
+  [Limit per run](#-limit-per-run).
 - If nothing is *ready*, the table is all you get: no follow-up question.
 - Issues are **never** run unattended when they are tagged `manual`, lack acceptance
   criteria, have open questions, are of architectural size, or touch servers /
@@ -83,6 +85,25 @@ With `--decide`, an issue must also be merge-eligible, see below.
 > repositories with branch protection (required checks / reviews) and a token that
 > cannot force-push. Those server-side rules, not the plugin, are the real safety
 > net.
+
+---
+
+## 📏 Limit per run
+
+A large batch is worked in stages, so that the main session does not fill up with
+reports. One run takes at most `batch_max_issues` issues (default `10`; the default
+is provisional, it has not been measured). The limit also applies to IDs you name
+and without subagent support.
+
+| Topic | Behaviour |
+|-------|-----------|
+| Which run | The first ready issues, in the order you named them or the query returned them. A [dependency queue](#-dependency-chains) takes prerequisites first. |
+| The rest | Shown as `deferred` in the triage table, also with `--dry-run`. Nothing is written to YouTrack. |
+| Follow-up | The table and the final report print `/youtrack-task all <deferred IDs>` with your flags. Run it when this run is done. |
+| Dropped rows | Dropping an issue at the confirmation does not move a deferred one up. |
+
+Finished issues are also condensed in the session: only status, branch, files,
+review rounds, a one-line test result, the PR number and open findings are kept.
 
 ---
 

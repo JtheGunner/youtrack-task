@@ -201,6 +201,7 @@ from reading the file) is unknown. Flags override config for one run.
 | `worktree_link` | `[".env"]` — paths symlinked from the main checkout into a new worktree |
 | `batch_query` | `for: me #Unresolved sort by: updated desc` — candidates for `all` when no IDs are given; the current repo's `project: {KEY}` is added unless the query already has a `project:` clause |
 | `batch_max_parallel` | `3` — parallel workers for `all` |
+| `batch_max_issues` | `10` (provisional, unmeasured) — hard limit of issues one `all` run works on, integer ≥ 1; the rest is deferred (see `reference/batch.md`) |
 | `batch_skip_tags` | `["manual"]` — issues with one of these tags are never worked on by `all` |
 | `batch_review_rounds` | alias of `review_rounds`, kept for existing configs |
 | `reviewer_commands` | *(empty)* — extra commands the read-only reviewer may run, each a whole command matched exactly, e.g. `["ddev exec vendor/bin/pest", "npm run build"]`; a project can add its own in `.youtrack-task/reviewer-commands` on the base branch (see `reference/review.md`) |
@@ -401,8 +402,7 @@ a PR or move the issue here — tell the user the branch is ready and that
 `/youtrack-task all [ID ...] [--decide [ask|auto]] [--max N] [--no-review] [--dry-run] [--auto-merge]`
 — with `--decide` also read `reference/decide.md`; read `reference/batch.md` before acting: triage, workers, the review loop, PRs and merge are specified there, don't improvise.
 `confirm_pr` does not apply to `all`: its one batch confirmation is always asked, except as the table in `reference/batch.md` step 6 says.
-Only the main session writes to YouTrack, pushes and merges; workers commit locally. Issues tagged with one of
-`batch_skip_tags`, or that look like server / network / secret / data-store work, are never run unattended.
+Only the main session writes to YouTrack, pushes and merges; workers commit locally. Issues tagged with one of `batch_skip_tags`, or that look like server / network / secret / data-store work, are never run unattended.
 
 ## Notes
 
