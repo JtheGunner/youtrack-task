@@ -101,16 +101,17 @@ issue starts only after its prerequisites are merged, on top of that state.
 | Run | Dependent issues |
 |-----|------------------|
 | without `--auto-merge` | stay *blocked* |
-| `--auto-merge`, with linked issues in the run | worked in order by the queue |
+| `--auto-merge`, a ready issue has a prerequisite | worked in order by the queue |
 | `--auto-merge --decide`, linked or not | every issue goes through the queue |
-| `--auto-merge`, no links and no `--decide` | nothing to order: the normal flow |
+| `--auto-merge`, no prerequisites and no `--decide` | nothing to order: the normal flow |
 | without subagent support or the bundled `scripts/` | stay *blocked* |
 
 - **Only YouTrack's *Depend* link counts** (*depends on* / *is required for*).
   *Relates*, subtasks and text in the description do not order anything.
-- A prerequisite outside the run is satisfied when it is resolved, or a merged PR
-  into the default branch has its ID in the branch name. Otherwise the issue
-  waiting for it is *blocked*.
+- A prerequisite outside the run is satisfied when it is resolved, or it is in
+  *Testing* and a merged PR into the default branch has its ID in the branch
+  name. A reopened issue with an old merged PR does not count. Otherwise the
+  issue waiting for it is *blocked*.
 - A dependency cycle blocks its issues and everything that depends on them.
 
 ### The run

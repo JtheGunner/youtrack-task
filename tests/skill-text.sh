@@ -374,6 +374,8 @@ done
 has "$skill/reference/batch.md" 'every issue skipped or excluded here is *needs-human*' "step 6 skips count as failed in a queue run"
 # One input set for plan-order; status comments only for newly blocked issues.
 has "$queue" 'one line per issue that is ready without looking at its dependencies' "queue.md defines the input lines"
+has "$queue" 'its State is `testing_state` and' "a merged PR satisfies only an issue in testing, not a reopened one"
+has "$queue" 'a ready row has a prerequisite' "a satisfied outside prerequisite also makes it a queue run"
 has "$queue" 'only for a confirmed issue whose `BLOCKED=` line is new' "blocked comments only for new, confirmed issues"
 # The queue survives a compaction through a run file.
 for needle in '<skill-dir>/scripts/queue-state new' '<skill-dir>/scripts/queue-state add --run' \

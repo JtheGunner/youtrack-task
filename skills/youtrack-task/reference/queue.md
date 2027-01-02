@@ -21,11 +21,11 @@ In this file `<BASE>` is the one base branch of the run, the first that exists:
 | `MERGE=off` | `reference/batch.md` as written; nothing in this file applies |
 | `SCRIPTS=missing` | `reference/batch.md` as written: no dependency scheduling, dependent issues stay *blocked* |
 | without subagent support | the same: no dependency scheduling, dependent issues stay *blocked* |
-| `MERGE=on`, `DECIDE=off`, `plan-order` prints `EDGES=0` | `reference/batch.md` as written, with the verdicts of "Dependencies" |
-| `MERGE=on` and (`EDGES` above 0, or `DECIDE` not `off`) | **queue run**: "Start confirmation", "Queue", "Integrate" and "Failure" below |
+| `MERGE=on`, `DECIDE=off`, no ready row has a prerequisite | `reference/batch.md` as written, with the verdicts of "Dependencies" |
+| `MERGE=on` and (a ready row has a prerequisite, satisfied or not, or `DECIDE` not `off`) | **queue run**: "Start confirmation", "Queue", "Integrate" and "Failure" below |
 
-"Dependencies" applies to every `MERGE=on` run with the scripts on disk; `EDGES`
-comes from it.
+"Dependencies" applies to every `MERGE=on` run with the scripts on disk; the
+prerequisites come from it.
 
 ## Dependencies
 
@@ -43,8 +43,8 @@ is dispatched; step 3 follows the deciders.
    | Check | Satisfied |
    | --- | --- |
    | the issue is resolved | yes |
-   | `gh pr list --state merged --base <BASE> --limit 500 --json headRefName` has a head branch whose first `ISSUE_ID_RE` match is that ID | yes |
-   | anything else, `testing_state` alone included, or `gh` fails | no |
+   | unresolved, its State is `testing_state` and `gh pr list --state merged --base <BASE> --limit 500 --json headRefName` has a head branch whose first `ISSUE_ID_RE` match is that ID | yes |
+   | anything else, or `gh` fails: `testing_state` alone, or a merged PR of an issue in another state (a reopened one) | no |
 
    An issue of this run is never satisfied by an older PR (`plan-order` ignores
    `--satisfied` for an ID that has an input line): a reopened prerequisite is done

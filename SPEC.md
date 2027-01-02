@@ -282,8 +282,8 @@ without `scripts/`, an issue with an unresolved dependency stays *blocked*.
 
 | Topic | Rule |
 | --- | --- |
-| applies | merging is on and (the run's issues have dependencies among each other, or `--decide`) |
-| dependencies | only YouTrack's *Depend* link (`search_issues` `is required for: <ID>`). Outside the run, a prerequisite is satisfied when resolved or when a merged PR into the base has its ID in the head branch |
+| applies | merging is on and (a ready issue has a prerequisite, or `--decide`) |
+| dependencies | only YouTrack's *Depend* link (`search_issues` `is required for: <ID>`). Outside the run, a prerequisite is satisfied when resolved, or when it is in `testing_state` and a merged PR into the base has its ID in the head branch |
 | order | `scripts/plan-order` decides after every event which issues may start; a cycle blocks its issues and their dependents |
 | confirmation | one, at the start: the order, plus push, PR and merge; no diff is shown before pushing |
 | start of an issue | only after its prerequisites are merged, from the fetched `origin/<base>`, which is also the base of every review and diff |
