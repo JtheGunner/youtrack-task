@@ -51,6 +51,7 @@ youtrack-task/
 │       │   ├── read-config       # step 0 of every invocation: resolve config.toml + defaults as KEY=VALUE; `read-config <key>` prints one value (the only config parser: scripts and hooks call it)
 │       │   ├── setup-workspace   # step 4: worktree-vs-in-place decision + create + bootstrap
 │       │   ├── sweep-worktrees   # pr / done / prune: remove finished worktrees safely
+│       │   ├── main-checkout     # used by sweep / detach: main and current checkout
 │       │   ├── worktree-detach   # worktree take|remove: free one issue's branch
 │       │   ├── review-stamp      # review gate: write|check "PASS on this exact commit"
 │       │   ├── plan-order        # `all --auto-merge`: which dependent issues may start, and in what order
@@ -442,14 +443,15 @@ the branch name).
 `sweep-worktrees [--exclude <branch>]` removes every `<worktree_dir>` worktree
 that is **clean** and whose PR (`gh pr view`) is MERGED or CLOSED — `git worktree
 remove` then `git branch -d` then `git worktree prune`. Dirty ones and open PRs
-are listed, not touched. `pr` runs it excluding the just-opened branch; `done`
+are listed, not touched, and so is the worktree it was started in (`KEPT_CURRENT`). `pr` runs it excluding the just-opened branch; `done`
 and `worktree prune` run it plain. Never `--force`, never `git branch -D`.
 
 `worktree-detach --id <ID> [--switch]` (behind `worktree take` / `worktree
 remove`) removes the single worktree holding that issue's branch so the branch is
 checkout-able elsewhere — **branch kept**, refuses a dirty worktree, `--switch`
 also `git switch`es to it in the current checkout (skipped if that checkout has
-tracked changes).
+tracked changes). It refuses the worktree it was started in. Both scripts give
+the same result from any directory of the repo.
 
 ### `new` — create an issue
 

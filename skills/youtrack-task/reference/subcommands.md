@@ -20,7 +20,7 @@ and the **Language** rules there; comment templates are in
    - if a local branch for this issue still exists and `gh pr view <branch>`
      shows no merged PR, add one line — *"Branch `<branch>` isn't merged yet —
      `/youtrack-task pr` or `/ship` to integrate it."* No git action.
-   - otherwise run `<skill-dir>/scripts/sweep-worktrees` and report its `REMOVED` / `KEPT_DIRTY` / `KEPT_OPEN` lines. It removes only
+   - otherwise run `<skill-dir>/scripts/sweep-worktrees` and report its `REMOVED` / `KEPT_DIRTY` / `KEPT_OPEN` / `KEPT_CURRENT` lines (for `KEPT_CURRENT`: say that a `worktree prune` from the main checkout removes it). It removes only
      clean worktrees whose PR is merged/closed (limits: Guardrails).
 
 Never move an issue backward. `testing` / `done` change YouTrack state and, via

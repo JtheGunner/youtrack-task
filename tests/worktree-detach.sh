@@ -98,6 +98,36 @@ YOUTRACK_TASK_CONFIG=$tmp/table.toml run "$r" --id T-9
 [ "$rc" = 0 ] && hasre '^REMOVED=.*/\.worktrees/T-9-a$' && [ ! -e "$r/.worktrees/T-9-a" ]
 check "[table] worktree_dir is ignored: worktree in the default dir is found" $?
 
+# --- 9c. started from inside a worktree ----------------------------------------------
+r=$tmp/fromwt; mk_repo "$r"; mk_wt "$r" fix/T-13-a T-13-a; mk_wt "$r" fix/T-14-a T-14-a
+run "$r/.worktrees/T-13-a" --id T-13
+[ "$rc" = 2 ] && has "ERROR=that-is-the-current-worktree" && [ -d "$r/.worktrees/T-13-a" ]
+check "own worktree: ERROR=that-is-the-current-worktree, nothing removed" $?
+run "$r/.worktrees/T-13-a" --dir "$r"
+[ "$rc" = 2 ] && has "ERROR=that-is-the-main-checkout"
+check "from a worktree, --dir at the main checkout: refused as the main checkout" $?
+run "$r/.worktrees/T-13-a" --id T-14 --switch
+[ "$rc" = 0 ] && hasre '^REMOVED=.*/T-14-a$' && has "SWITCHED=fix/T-14-a" \
+  && ! printf '%s\n' "$out" | grep -q 'is outside' \
+  && [ "$(git -C "$r/.worktrees/T-13-a" branch --show-current)" = fix/T-14-a ] \
+  && [ "$(git -C "$r" branch --show-current)" = main ]
+check "from a worktree: detaches another one and switches the current checkout" $?
+
+# --- 9d. the git directory lives outside the checkout --------------------------------
+for layout in separate submodule; do
+  r=$tmp/$layout-co
+  git init -q -b main --separate-git-dir="$tmp/$layout.git" "$r"
+  [ "$layout" = submodule ] && git -C "$r" config core.worktree "$r"
+  git -C "$r" commit -q --allow-empty -m first
+  mk_wt "$r" fix/T-15-a T-15-a; mk_wt "$r" fix/T-16-a T-16-a
+  run "$r/.worktrees/T-15-a" --id T-16
+  [ "$rc" = 0 ] && hasre '^REMOVED=.*/T-16-a$' && ! printf '%s\n' "$out" | grep -q 'is outside'
+  check "$layout git dir: detach from inside a worktree" $?
+  run "$r" --id T-15
+  [ "$rc" = 0 ] && hasre '^REMOVED=.*/T-15-a$' && ! printf '%s\n' "$out" | grep -q 'is outside'
+  check "$layout git dir: detach from the main checkout" $?
+done
+
 # --- 10. safety by construction: no --force, no branch deletion ------------------------------
 out=$(grep -vE '^[[:space:]]*#' "$script" | grep -nE -- '--force|branch +-[dD]|push'); [ -z "$out" ]; rc=$?
 check "script never uses --force, branch deletion or push" $rc

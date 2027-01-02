@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# main-checkout — where is the main checkout, and which checkout is this?
+# `--show-toplevel` is the checkout a script was started in, which may be a
+# linked worktree. Spec: reference/worktrees.md.
+#
+# Usage: main-checkout <worktree_dir>
+#
+# Prints KEY=VALUE lines:
+#   MAIN=<path>       the main checkout
+#   CURRENT=<path>    the checkout this was started in
+#   ERROR=...         (exit 2)
+set -uo pipefail
+die() { echo "ERROR=$*"; exit 2; }
+
+WT_DIR=${1:-}
+[ -n "$WT_DIR" ] || die "need <worktree_dir>"
+current=$(git rev-parse --show-toplevel 2>/dev/null) || die "not-in-git-repo"
+git_dir=$(cd "$(git rev-parse --git-dir)" && pwd -P)
+common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
+
+main=''
+if [ "$git_dir" = "$common_dir" ]; then
+  main=$current
+else
+  # The first entry is the main checkout, or its git directory when that lives
+  # elsewhere (submodule, --separate-git-dir).
+  first=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+  if [ "$(git -C "$first" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then
+    main=$first
+  elif configured=$(git -C "$first" config core.worktree); then
+    main=$(cd "$first" && cd "$configured" && pwd -P) || die "cannot-resolve-main-checkout"
+  else
+    # git records no path back; plugin worktrees live in <main>/<worktree_dir>/
+    case "$current" in
+      */"$WT_DIR"/*) main=${current%/"$WT_DIR"/*} ;;
+      *) die "cannot-resolve-main-checkout" ;;
+    esac
+  fi
+fi
+
+echo "MAIN=$main"
+echo "CURRENT=$current"

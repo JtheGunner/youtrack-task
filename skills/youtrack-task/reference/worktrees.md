@@ -136,6 +136,17 @@ removes **automatically**, without asking, every plugin worktree under
   `git branch -d "<branch>"` (`-d` only; never `-D`; an unmerged branch survives).
 - dirty → reported as `KEPT_DIRTY` with its path; nothing is removed.
 - PR still open → reported as `KEPT_OPEN`.
+- finished and clean, but the script was started inside it → reported as
+  `KEPT_CURRENT`: removing it would pull the directory out from under the calling
+  shell. A sweep from the main checkout removes it.
+
+`sweep-worktrees` and `worktree-detach` give the same result from any directory of
+the repo: both take `<worktree_dir>` from the main checkout, which
+`scripts/main-checkout` resolves (also for a submodule or a
+`--separate-git-dir` repository; where git records no path back, from the
+location of the plugin worktree, else `ERROR=cannot-resolve-main-checkout`). `worktree-detach` refuses the worktree it was started in
+(`ERROR=that-is-the-current-worktree`); its `--switch` switches the checkout it
+was started in.
 
 `/youtrack-task worktree` sub-command:
 - `list` — `git worktree list` filtered to this plugin's worktrees, each with its
